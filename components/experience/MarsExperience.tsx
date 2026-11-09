@@ -7,7 +7,7 @@ import { HeroOverlay } from './HeroOverlay';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { PremiumNavbar } from '@/components/navbar';
 import { TeardownOverlay } from './TeardownOverlay';
-import { MissionLoader } from './MissionLoader';
+import { useRouteFlight, useRouteReady } from '@/components/navigation/RouteFlightContext';
 import { SolarCalibrationPanel } from './SolarCalibrationPanel';
 import { MissionAppendix } from '@/components/home/MissionAppendix';
 import { getReducedMotion } from '@/lib/performance';
@@ -43,7 +43,13 @@ export default function MarsExperience() {
   const [freeExplore, setFreeExplore] = useState(false);
   const [showDismantleButton, setShowDismantleButton] = useState(false);
   const [sceneReady, setSceneReady] = useState(false);
-  const [loaderVisible, setLoaderVisible] = useState(true);
+  const { visible: loaderVisible, covered, report } = useRouteFlight();
+  useRouteReady('scene', sceneReady || noWebGL);
+  useEffect(() => {
+    if (!noWebGL) return;
+    report('lander', true);
+    return () => report('lander', false);
+  }, [noWebGL, report]);
   // True once the opaque post-mission sections have taken the viewport. The
   // rover canvas is still mounted behind them but has nothing to show, so it
   // stops rendering entirely.
@@ -173,8 +179,6 @@ export default function MarsExperience() {
 
     dismantleRafRef.current = requestAnimationFrame(tick);
   }, []);
-
-  const completeLoader = useCallback(() => setLoaderVisible(false), []);
 
   const measureScrollableDistance = useCallback(() => {
     // The mission timeline ends at its own sentinel, not at the footer. Any
@@ -447,7 +451,6 @@ export default function MarsExperience() {
   return (
     <div ref={rootRef} className="mission-experience">
       <div ref={cursorRef} className="mission-custom-cursor" aria-hidden="true"><i /><b /><span>SURFACE / TRACE</span></div>
-      {loaderVisible && <MissionLoader ready={sceneReady} onComplete={completeLoader} />}
       <PremiumNavbar />
       {/* A mission-scoped control: it has nothing to calibrate once the
           reader is past the rover and into the appendix. */}
@@ -461,7 +464,7 @@ export default function MarsExperience() {
           dismantleProgressRef={dismantleProgressRef}
           dismantleTimelineRef={dismantleTimelineRef}
           dismantleActive={dismantleActive}
-          suspended={appendixCovering}
+          suspended={sceneReady && (appendixCovering || covered)}
           onReady={() => setSceneReady(true)}
         />
       </div>

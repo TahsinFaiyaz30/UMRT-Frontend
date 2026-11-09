@@ -1,22 +1,46 @@
 'use client';
 
-import { Component, useEffect, useState, type ReactNode } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { HybridFrameGovernor } from '@/components/performance/HybridFrameGovernor';
+import { HybridFrameGovernor, WebGLRendererLifecycle } from '@/components/performance/HybridFrameGovernor';
+import { useRouteFlight, useRouteReady } from '@/components/navigation/RouteFlightContext';
 import { SpaceFlightRig } from './SpaceFlightRig';
 import { RealisticStarfield } from './RealisticStarfield';
 import { CelestialVoyage } from './CelestialVoyage';
 import { SpacePostProcessing } from './SpacePostProcessing';
 import { TransitDebris } from './TransitDebris';
+import { TeamTransitCraft } from './TeamTransitCraft';
 
-class SpaceBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+class SpaceBoundary extends Component<{ children: ReactNode; onFailure: () => void }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { this.props.onFailure(); }
   render() { return this.state.failed ? null : this.props.children; }
 }
 
-function SpaceScene({ reduced, onOpeningReady }: { reduced: boolean; onOpeningReady: (ready: boolean) => void }) {
+function SpaceFirstFrame({ onReady }: { onReady: (ready: boolean) => void }) {
+  const rendered = useRef(false);
+  useEffect(() => {
+    rendered.current = false;
+    onReady(false);
+    return () => onReady(false);
+  }, [onReady]);
+  // SpacePostProcessing owns the actual render at priority 1.
+  useFrame(({ gl }) => {
+    if (rendered.current || gl.getContext().isContextLost() || gl.info.render.frame === 0) return;
+    rendered.current = true;
+    onReady(true);
+  }, 2);
+  return null;
+}
+
+function SpaceScene({ reduced, suspended, onOpeningReady, onCanvasReady }: {
+  reduced: boolean;
+  suspended: boolean;
+  onOpeningReady: (ready: boolean) => void;
+  onCanvasReady: (ready: boolean) => void;
+}) {
   const gl = useThree((state) => state.gl);
   const [lostContext, setLostContext] = useState(false);
   useEffect(() => {
@@ -43,12 +67,14 @@ function SpaceScene({ reduced, onOpeningReady }: { reduced: boolean; onOpeningRe
   if (lostContext) return null;
   return (
     <>
-      <HybridFrameGovernor forceActive={!reduced} reduceMotion={reduced} />
+      <HybridFrameGovernor forceActive={!reduced} reduceMotion={reduced} suspended={suspended} />
       <SpaceFlightRig />
+      <TeamTransitCraft />
       <RealisticStarfield />
       <CelestialVoyage onOpeningReady={onOpeningReady} />
       <TransitDebris />
-      <SpacePostProcessing />
+      <SpacePostProcessing suspended={suspended} />
+      <SpaceFirstFrame onReady={onCanvasReady} />
     </>
   );
 }
@@ -58,6 +84,15 @@ export function TeamSpaceField() {
   const [ready, setReady] = useState(false);
   const [reduced, setReduced] = useState(false);
   const [openingReady, setOpeningReady] = useState(false);
+  const [canvasReady, setCanvasReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const { covered, ready: routeReady, visible, finish } = useRouteFlight();
+  const fail = useCallback(() => setFailed(true), []);
+  useRouteReady('space', openingReady || failed);
+  useRouteReady('canvas', canvasReady);
+  useEffect(() => {
+    if (failed && routeReady && visible) finish();
+  }, [failed, routeReady, visible, finish]);
   useEffect(() => {
     // A future page-loading animation can wait for this event or data attribute.
     window.dispatchEvent(new CustomEvent('team-space-ready', { detail: { ready: openingReady } }));
@@ -73,8 +108,8 @@ export function TeamSpaceField() {
   if (!ready) return null;
 
   return (
-    <div className="team-space" aria-hidden="true" data-space-ready={openingReady} style={{ visibility: openingReady ? 'visible' : 'hidden' }}>
-      <SpaceBoundary>
+    <div className="team-space" aria-hidden="true" data-space-ready={openingReady} data-canvas-ready={canvasReady}>
+      <SpaceBoundary onFailure={fail}>
         <Canvas
           dpr={[1, 2]}
           gl={{
@@ -84,13 +119,14 @@ export function TeamSpaceField() {
           }}
           camera={{ position: [0, 0, 0], fov: 45, near: 0.5, far: 42000 }}
           frameloop="demand"
-          fallback={null}
+          fallback={<span>3D space is unavailable in this browser.</span>}
           onCreated={({ gl }) => {
             gl.setClearColor('#000104', 1);
             gl.toneMappingExposure = 1;
           }}
         >
-          <SpaceScene reduced={reduced} onOpeningReady={setOpeningReady} />
+          <WebGLRendererLifecycle />
+          <SpaceScene reduced={reduced} suspended={covered && openingReady} onOpeningReady={setOpeningReady} onCanvasReady={setCanvasReady} />
         </Canvas>
       </SpaceBoundary>
     </div>

@@ -5,6 +5,7 @@ import type { RefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Quality } from '@/lib/performance';
+import { registerLandingSoil, type LandingSoilContact } from '@/lib/landingInteraction';
 
 const MAX_DUST = 1400;
 const MAX_COARSE_GRAINS = 96;
@@ -601,7 +602,7 @@ export function SoilInteraction({
   sunColor: string;
   sunStrength: number;
 }) {
-  const { camera, gl, raycaster, scene } = useThree();
+  const { camera, gl, raycaster, scene, invalidate } = useThree();
   const dustRef = useRef<THREE.Points>(null);
   const appliedSunRevisionRef = useRef(-1);
   const dustMaterialRef = useRef<THREE.ShaderMaterial>(null);
@@ -642,6 +643,8 @@ export function SoilInteraction({
   const lastNormalUpdate = useRef(0);
   const motionEnergy = useRef(0);
   const dustMassBudget = useRef(0);
+  const landingContact = useRef<LandingSoilContact | null>(null);
+  const landingFallbackColor = useMemo(() => new THREE.Color('#9d826e'), []);
   const positionRowUpdates = useRef<AttributeRowUpdates | null>(null);
   const normalRowUpdates = useRef<AttributeRowUpdates | null>(null);
   const previousCameraPosition = useRef(new THREE.Vector3());
@@ -833,8 +836,11 @@ export function SoilInteraction({
     dustGeometry.dispose();
     pointerSamples.current.length = 0;
     activeDustCount.current = 0;
-    particles.current.length = 0;
-    coarseGrains.current.length = 0;
+    // Effect replay reuses these fixed pools. Dropping their elements leaves
+    // the replayed soil component with no slots; unmount GC owns the arrays.
+    for (const particle of particles.current) { particle.life = 0; particle.activeListIndex = -1; }
+    for (const grain of coarseGrains.current) grain.life = 0;
+    activeGrainCount.current = 0;
     albedoTextureRef.current = null;
     albedoSamplerRef.current = null;
     roverOccluderRef.current = null;
@@ -882,7 +888,7 @@ export function SoilInteraction({
       const bounds = canvasBounds;
       const blocked = event.target instanceof Element
         && Boolean(event.target.closest(
-          'a, button, input, [role="button"], .mission-loader, .teardown-console, [aria-label="Solar calibration"], [data-page-footer]',
+          'a, button, input, [role="button"], .route-flight, .teardown-console, [aria-label="Solar calibration"], [data-page-footer]',
         ));
       const coalesced = typeof event.getCoalescedEvents === 'function'
         ? event.getCoalescedEvents()
@@ -1508,6 +1514,12 @@ export function SoilInteraction({
     // resulting low-tau packet is the faint veil expected from a slow stroke.
     if (packetMassKg <= 0 || count <= 0) return 0;
     emissionTangent.copy(direction).addScaledVector(normal, -direction.dot(normal)).normalize();
+    // A stationary footprint has no stroke direction, but its dust still
+    // needs a surface tangent for lateral spread around the contact.
+    if (emissionTangent.lengthSq() < 0.000001) {
+      emissionTangent.set(Math.abs(normal.x) < 0.9 ? 1 : 0, Math.abs(normal.x) < 0.9 ? 0 : 1, 0);
+      emissionTangent.addScaledVector(normal, -emissionTangent.dot(normal)).normalize();
+    }
     emissionSide.crossVectors(normal, emissionTangent).normalize();
     const lateralLaunch = THREE.MathUtils.lerp(0.01, 0.62, Math.pow(plume, 1.12))
       * (0.78 + sustainedEnergy * 0.28);
@@ -1699,6 +1711,36 @@ export function SoilInteraction({
     }
     return spawnedCount;
   };
+
+  // Landing inputs enter the same deformation, finite fines reservoir, sampled
+  // soil colour and fixed particle pools as a pointer stroke. No effect-owned
+  // terrain, extra renderer or particle system is allocated for the lander.
+  landingContact.current = (point, direction, radius, pressure, releaseFraction, energy, packetLimit) => {
+    const ground = groundRef.current;
+    if (!ground) return false;
+    const contact = deformSurface(ground, point, direction, radius, pressure, deformationContactScratch, releaseFraction);
+    if (!contact) return false;
+    const mass = contact.releasedFineMass;
+    const count = Math.min(packetLimit, MAX_DUST - activeDustCount.current,
+      Math.ceil(mass / VISUAL_DUST_PACKET_MASS_KG));
+    const packetMass = count > 0 ? Math.min(VISUAL_DUST_PACKET_MASS_KG, mass / count) : 0;
+    const emitted = count > 0 ? emitDust(contact.point, direction, contact.normal,
+      sampleSoilColorAtPoint(ground, contact.point, landingFallbackColor), energy, energy, packetMass, count) : 0;
+    // Pool pressure must not stockpile mass for a later, unrelated contact.
+    // Fines that cannot be represented stay in this exact surface reservoir.
+    const meta = ground.geometry.userData.surfaceMeta as SurfaceMeta;
+    returnFineMassToSurface(meta, contact.localPoint.x, contact.localPoint.y,
+      Math.max(0, mass - emitted * packetMass), soilTriangleScratch);
+    gl.shadowMap.needsUpdate = true;
+    invalidate();
+    return true;
+  };
+
+  useLayoutEffect(() => {
+    const ground = groundRef.current;
+    if (!ground) return;
+    return registerLandingSoil(ground, (...args) => landingContact.current?.(...args) ?? false);
+  }, [groundRef, quality]);
 
   const disturbPath = (
     ground: THREE.Mesh,

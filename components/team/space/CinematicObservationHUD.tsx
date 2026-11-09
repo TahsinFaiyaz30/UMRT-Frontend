@@ -12,6 +12,7 @@ export function CinematicObservationHUD() {
   const [closeView, setCloseView] = useState(false);
   const [magnification, setMagnification] = useState(1);
   const [solarView, setSolarView] = useState(flightState.solarView);
+  const [reconstructIce, setReconstructIce] = useState(flightState.reconstructIce);
   const [telemetry, setTelemetry] = useState({ name: 'Interstellar transit', sector: 1, autoDrift: true, reducedMotion: false });
   const launchButton = useRef<HTMLButtonElement>(null);
   const controls = useRef<HTMLDivElement>(null);
@@ -153,6 +154,17 @@ export function CinematicObservationHUD() {
               </label>
               <button type="button" className="observation-exit-btn" onClick={() => visit(flightState.sectorIndex + 1)} aria-label="Next destination">→</button>
             </div>
+            {telemetry.sector === 10 && <label className="observation-solar-view">
+              <span className="observation-tag">TERRAIN</span>
+              <select aria-label="Pluto and Charon terrain" value={reconstructIce ? 'simulated' : 'observed'} title="Preserves sharp New Horizons imagery. Simulated terrain adds illustrative ice relief where observations are blurry or missing." onChange={(event) => {
+                const next = event.target.value === 'simulated';
+                flightState.reconstructIce = next;
+                setReconstructIce(next);
+              }}>
+                <option value="simulated">Maps + simulated detail</option>
+                <option value="observed">Observed maps only</option>
+              </select>
+            </label>}
             {telemetry.sector === 1 && <label className="observation-solar-view">
               <span className="observation-tag">SUN VIEW</span>
               <select aria-label="Solar viewing filter" value={solarView} title="NASA/SDO 304 Å historical observations with simulated 3D plasma. Instrument false colour; not a live or naked-eye view." onChange={(event) => {

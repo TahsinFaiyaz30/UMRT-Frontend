@@ -4,7 +4,7 @@ import type { SpaceEncounter } from './spaceTypes';
 import { ASTRONOMICAL_UNIT_KM, createOrbitalMotion, getSolarSystemBody } from './orbitalMotion';
 import { SOLAR_SIMULATION_SECONDS_PER_SECOND } from './solarSystemCatalog';
 import { acquireSolarTexture, type SolarTextureLease } from './solarTextures';
-import { solarAtmosphereFragment, solarCloudFragment, solarRingFragment, solarSunFragment, solarSurfaceFragment, solarVertex } from './solarShaders';
+import { solarAtmosphereFragment, solarCloudFragment, solarRingFragment, solarSunFragment, solarSurfaceFragment, solarVertex, specializeSolarSurface } from './solarShaders';
 import { solarAtmosphereVertex } from './solarAtmosphereShader';
 import { flightState } from './spaceFlightState';
 import { createSolarPlasma } from './solarPlasma';
@@ -165,7 +165,7 @@ export function createSolarEncounterObject(encounter: SpaceEncounter): Encounter
     const result = new THREE.ShaderMaterial({ vertexShader: solarVertex, fragmentShader, uniforms: {
       uSun: { value: sunlight }, uOccluders: { value: parentOccluders }, uTime: { value: 0 },
       uHeight: { value: white }, uHeightScale: { value: 0 }, uHeightBias: { value: 0 }, uBodyRadius: { value: 1 }, ...extras,
-    }, transparent, depthWrite: !transparent });
+    }, defines: { SOLAR_OCCLUDER_COUNT: Math.min(4, encounter.moons?.length ?? 0) }, transparent, depthWrite: !transparent });
     materials.push(result);
     return result;
   };
@@ -183,6 +183,11 @@ export function createSolarEncounterObject(encounter: SpaceEncounter): Encounter
       // Register the observed Charon encounter hemisphere without changing
       // the locked local +Z frame that continually faces its parent.
       uMapOffset: { value: id === 'charon' ? .30 : 0 },
+      uDetailConfidence: { value: white },
+      uReconstructionColor: { value: white },
+      uIceMicrostructure: { value: white },
+      uReconstructionKind: { value: id === 'pluto' ? 1 : id === 'charon' ? 2 : 0 },
+      uReconstructionEnabled: { value: flightState.reconstructIce ? 1 : 0 },
       uHasNormal: { value: relief ? 1 : 0 }, uCloudPlanet: { value: ['venus', 'jupiter', 'saturn', 'uranus', 'neptune', 'titan'].includes(id) ? 1 : 0 },
       uHeightScale: { value: relief?.scale ?? 0 }, uHeightBias: { value: relief?.bias ?? 0 }, uBodyRadius: { value: relief?.radius ?? 1 },
       uBaseColor: { value: new THREE.Color(base) }, uNeptune: { value: id === 'neptune' ? 1 : 0 },
@@ -192,7 +197,17 @@ export function createSolarEncounterObject(encounter: SpaceEncounter): Encounter
       uParentRadius: { value: encounter.radius }, uRings: { value: id === 'saturn' ? 1 : 0 },
       uOccluders: { value: isMoon ? moonOccluders : parentOccluders },
     });
+    result.fragmentShader = specializeSolarSurface(result.uniforms);
+    // Satellites can be eclipsed by their parent. Unused zero-radius entries
+    // were contributing exactly 1 to visibility, so omit them at compilation.
+    if (isMoon) result.defines.SOLAR_OCCLUDER_COUNT = 1;
+    if (!relief) result.vertexShader = solarVertex.replace('if(uHeightScale>0.)', 'if(false)');
     if (mapped) addMap(result, 'uMap', id);
+    if (id === 'pluto' || id === 'charon') {
+      addMap(result, 'uDetailConfidence', `${id}-detail`, true);
+      addMap(result, 'uReconstructionColor', `${id}-reconstructed-base`);
+      addMap(result, 'uIceMicrostructure', `${id}-ice-micro`, true);
+    }
     if (relief) {
       addMap(result, 'uNormalMap', `${id}-normal`, true);
       addMap(result, 'uHeight', `${id}-height`, true);
@@ -338,7 +353,10 @@ export function createSolarEncounterObject(encounter: SpaceEncounter): Encounter
         clouds.rotation.y = spin.rotation.y + time * .0018;
         surface.uniforms.uCloudOffset.value = (spin.rotation.y - clouds.rotation.y) / (Math.PI * 2);
       }
-      for (const entry of materials) entry.uniforms.uTime.value = time;
+      for (const entry of materials) {
+        entry.uniforms.uTime.value = time;
+        if (entry.uniforms.uReconstructionEnabled) entry.uniforms.uReconstructionEnabled.value = flightState.reconstructIce ? 1 : 0;
+      }
       for (const satellite of satellites) {
         // Start Charon beside the encounter rather than behind the bottom HUD.
         // This is a fixed orbital phase; its period and tidal lock are unchanged.

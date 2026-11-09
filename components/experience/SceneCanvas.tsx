@@ -6,9 +6,11 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { PerspectiveCamera, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import type { Group } from 'three';
+import { MARS_RENDER_EXPOSURE } from '@/lib/marsSurfacePalette';
 import { detectQuality, type Quality, getReducedMotion } from '@/lib/performance';
 import { modelConfig } from '@/lib/modelConfig';
-import { disposeObjectResources } from '@/lib/threeDisposal';
+import { useOwnedModel } from '@/components/performance/useOwnedModel';
+import { useRouteFlight } from '@/components/navigation/RouteFlightContext';
 import {
   HybridFrameGovernor,
   WebGLRendererLifecycle,
@@ -65,6 +67,7 @@ export function SceneCanvas({
   onReady?: () => void;
 }) {
   const quality = useMemo<Quality>(() => detectQuality(), []);
+  const { landing } = useRouteFlight();
   const cameraGroupRef = useRef<Group | null>(null);
   const rigRef = useRef<ModelRigHandle | null>(null);
   const shaderReadyRef = useRef(false);
@@ -97,7 +100,7 @@ export function SceneCanvas({
         if (process.env.NODE_ENV === 'production') gl.debug.checkShaderErrors = false;
         gl.sortObjects = true;
         gl.toneMapping = THREE.ACESFilmicToneMapping;
-        gl.toneMappingExposure = 1.18;
+        gl.toneMappingExposure = MARS_RENDER_EXPOSURE;
         gl.setClearColor('#080302', 1);
         // Camera motion does not change a directional light's world-space
         // shadow map. Re-render it only when the sun, terrain, or a shadow-
@@ -108,7 +111,7 @@ export function SceneCanvas({
       }}
     >
       <HybridFrameGovernor
-        forceActive={dismantleActive}
+        forceActive={dismantleActive || landing}
         reduceMotion={prefersReduced}
         suspended={suspended}
       />
@@ -116,6 +119,7 @@ export function SceneCanvas({
       {/* Outside the Suspense boundary on purpose: this is what keeps drawing
           while anything below re-suspends. */}
       <SceneRenderLoop readyRef={shaderReadyRef} />
+      <ArrivalFrameReady readyRef={shaderReadyRef} />
       <PerspectiveCamera
         makeDefault
         position={[5.45, 1.55, 7.0]}
@@ -154,19 +158,24 @@ export function SceneCanvas({
   );
 }
 
+/** Report after the destination draw, so an unloaded/clear framebuffer can
+ * never be exposed by the orbit-to-terrain handoff. No second render pass. */
+function ArrivalFrameReady({ readyRef }: { readyRef: RefObject<boolean> }) {
+  const { landing, report } = useRouteFlight();
+  const reported = useRef(false);
+  useFrame(() => {
+    if (!landing) { reported.current = false; return; }
+    if (!readyRef.current || reported.current) return;
+    reported.current = true;
+    report('surface-frame', true);
+  }, 2.1);
+  return null;
+}
+
 /** Keep the shared GLTF alive for scene swaps, then release its cache on route exit. */
 function ModelResourceLifecycle() {
   const gltf = useGLTF(modelConfig.mainPath);
-
-  useEffect(() => () => {
-    disposeObjectResources(gltf.scene, {
-      geometries: true,
-      materials: true,
-      textures: true,
-    });
-    useGLTF.clear(modelConfig.mainPath);
-  }, [gltf.scene]);
-
+  useOwnedModel(gltf.scene, modelConfig.mainPath);
   return null;
 }
 

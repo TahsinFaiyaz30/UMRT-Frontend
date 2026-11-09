@@ -204,23 +204,24 @@ export function HybridFrameGovernor({
 /** Eagerly retire a route canvas instead of waiting for R3F's delayed teardown. */
 export function WebGLRendererLifecycle() {
   const gl = useThree((state) => state.gl);
+  const retirement = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  useLayoutEffect(() => () => {
-    gl.setAnimationLoop(null);
-    gl.domElement.remove();
-
-    // Layout cleanup runs before descendants' passive texture/material
-    // cleanup. Retire the canvas immediately, then release the renderer on
-    // the next task so owned resources can dispose in the correct order.
+  useLayoutEffect(() => {
+    // StrictMode replays setup/cleanup on the SAME renderer. Cancel that
+    // provisional retirement instead of destroying the live second mount.
+    clearTimeout(retirement.current);
     const forceContextLoss = gl.forceContextLoss.bind(gl);
     gl.forceContextLoss = () => {
       if (!gl.getContext().isContextLost()) forceContextLoss();
     };
-    window.setTimeout(() => {
-      gl.renderLists.dispose();
-      gl.dispose();
-      gl.forceContextLoss();
-    }, 0);
+    return () => {
+      retirement.current = setTimeout(() => {
+        gl.setAnimationLoop(null);
+        gl.renderLists.dispose();
+        gl.dispose();
+        gl.forceContextLoss();
+      }, 0);
+    };
   }, [gl]);
 
   return null;

@@ -2,6 +2,7 @@
 
 import { motion, useReducedMotion } from 'framer-motion';
 import { useContentRecords } from '@/lib/content';
+import { useRouteReady } from '@/components/navigation/RouteFlightContext';
 import { reveal } from './reveal';
 
 /**
@@ -92,7 +93,8 @@ const AbstractGraphic = ({ type }: { type?: string }) => {
 };
 
 export const AboutDivisions = () => {
-  const { records: divisions } = useContentRecords('divisions');
+  const { records: divisions, status } = useContentRecords('divisions');
+  useRouteReady('content', status !== 'loading');
   const reduce = useReducedMotion();
 
   return (

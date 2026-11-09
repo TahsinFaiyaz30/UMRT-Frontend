@@ -544,46 +544,6 @@
   animation: cuePulse 1.8s ease-in-out infinite;
 }
 
-/*
- * Covers the canvas, the projected DOM cards and the HUD while the scene's GPU
- * programs are still being built. Handing over with a fade avoids swapping a
- * spinner for a fully populated archive in a single frame.
- */
-.canvasFallback {
-  position: absolute;
-  inset: 0;
-  z-index: 22;
-  display: grid;
-  place-items: center;
-  background: var(--ink, #070604);
-  color: rgba(242, 239, 232, 0.4);
-  font-family: var(--font-body), monospace;
-  font-size: 8px;
-  letter-spacing: 0.25em;
-  text-transform: uppercase;
-  opacity: 1;
-  transition: opacity 520ms ease;
-}
-
-.canvasFallback[data-ready='true'] {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.canvasFallback i {
-  position: absolute;
-  width: 74px;
-  height: 74px;
-  border: 1px solid rgba(242, 239, 232, 0.1);
-  border-top-color: var(--signal, #d8ff4f);
-  border-radius: 50%;
-  animation: fallbackOrbit 1.8s linear infinite;
-}
-
-.canvasFallback span {
-  margin-top: 122px;
-}
-
 .contextNotice {
   position: absolute;
   top: 50%;
@@ -650,10 +610,6 @@
 @keyframes cuePulse {
   0%, 100% { opacity: 0.26; transform: scaleX(0.3); }
   50% { opacity: 1; transform: scaleX(1); }
-}
-
-@keyframes fallbackOrbit {
-  to { transform: rotate(360deg); }
 }
 
 @media (max-width: 900px) {
@@ -806,8 +762,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scrollCue::before,
-  .canvasFallback i {
+  .scrollCue::before {
     animation: none;
   }
 

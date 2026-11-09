@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { IBM_Plex_Mono, Space_Grotesk } from 'next/font/google';
 import './globals.css';
+import { RouteFlight } from '@/components/navigation/RouteFlight';
 
 const plexMono = IBM_Plex_Mono({
   subsets: ['latin'],
@@ -49,7 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${plexMono.variable} ${spaceGrotesk.variable} bg-mars-900`}
     >
       <body className="min-h-screen bg-mars-900 font-body text-mars-50 antialiased selection:bg-[#d8ff4f] selection:text-black">
-        {children}
+        <RouteFlight>{children}</RouteFlight>
       </body>
     </html>
   );

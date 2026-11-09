@@ -229,6 +229,11 @@ export function RealisticStarfield() {
     let revealing = false;
     for (const cell of resources.cells.values()) {
       cell.mesh.position.z = -cell.index * CELL_LENGTH + flightState.origin;
+      // The fragment shader already discards beyond this physical horizon.
+      // Skip the whole cell only when even its nearest surface is outside it.
+      const nearestDepth = Math.max(cell.index * CELL_LENGTH - flightState.worldDistance,
+        flightState.worldDistance - (cell.index + 1) * CELL_LENGTH, 0);
+      cell.mesh.visible = nearestDepth <= FAR_FADE_END + 10;
       cell.reveal = Math.min(1, cell.reveal + Math.min(delta, 0.05) * 2.5);
       cell.mesh.material.uniforms.uReveal.value = THREE.MathUtils.smoothstep(cell.reveal, 0, 1);
       revealing ||= cell.reveal < 1;

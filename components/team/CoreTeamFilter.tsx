@@ -12,6 +12,7 @@
  */
 
 import { useRef, useState } from 'react';
+import { useRouteReady } from '@/components/navigation/RouteFlightContext';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useContentRecords, type CrewMember } from '@/lib/content';
 import { MemberCard } from './MemberCard';
@@ -33,8 +34,9 @@ function buildColumns<T>(items: T[], columnCount: number): T[][] {
 }
 
 export function CoreTeamFilter() {
-  const { records: crew } = useContentRecords('crew');
-  const { records: divisions } = useContentRecords('divisions');
+  const { records: crew, status: crewStatus } = useContentRecords('crew');
+  const { records: divisions, status: divisionStatus } = useContentRecords('divisions');
+  useRouteReady('content', crewStatus !== 'loading' && divisionStatus !== 'loading');
   const [activeDeptId, setActiveDeptId] = useState<string | null>(null);
   const [inspected, setInspected] = useState<CrewMember | null>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);

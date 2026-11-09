@@ -6,12 +6,12 @@ export class EncounterStream<T extends { dispose(): void }> {
   private retained = new Set<number>();
   private failed = new Map<number, { attempts: number; retryAt: number }>();
   private cancelScheduled?: () => void;
-  private preparing = false;
+  private preparing?: { index: number; controller: AbortController };
   private stopped = false;
 
   constructor(private readonly operations: {
     create(index: number): T;
-    prepare(resource: T): Promise<unknown>;
+    prepare(resource: T, signal: AbortSignal): Promise<unknown>;
     mount(resource: T, index: number): void;
     unmount(resource: T): void;
     schedule(work: () => void): () => void;
@@ -37,6 +37,9 @@ export class EncounterStream<T extends { dispose(): void }> {
     for (const index of this.exhausted) {
       if (!this.retained.has(index)) this.exhausted.delete(index);
     }
+    // A jump must retire obsolete downloads/pollers before they can delay the
+    // new destination. Preparation retains disposal ownership until it settles.
+    if (this.preparing && !this.retained.has(this.preparing.index)) this.preparing.controller.abort();
     this.pump();
   }
 
@@ -66,18 +69,22 @@ export class EncounterStream<T extends { dispose(): void }> {
       this.cancelScheduled = undefined;
       if (this.stopped) return;
       if (!this.requested.includes(index)) { this.pump(); return; }
-      this.preparing = true;
+      const job = { index, controller: new AbortController() };
+      this.preparing = job;
       let resource: T;
       try {
         resource = this.operations.create(index);
       } catch (error) {
-        this.preparing = false;
+        this.preparing = undefined;
         this.recordFailure(index, error);
         this.pump();
         return;
       }
-      Promise.resolve().then(() => this.operations.prepare(resource)).then(() => {
-        if (this.stopped || !this.retained.has(index)) {
+      Promise.resolve().then(() => {
+        job.controller.signal.throwIfAborted();
+        return this.operations.prepare(resource, job.controller.signal);
+      }).then(() => {
+        if (this.stopped || job.controller.signal.aborted || !this.retained.has(index)) {
           resource.dispose();
         } else {
           this.live.set(index, resource);
@@ -93,9 +100,9 @@ export class EncounterStream<T extends { dispose(): void }> {
           this.operations.unmount(resource);
         }
         resource.dispose();
-        this.recordFailure(index, error);
+        if (!job.controller.signal.aborted) this.recordFailure(index, error);
       }).finally(() => {
-        this.preparing = false;
+        this.preparing = undefined;
         this.pump();
       });
     });
@@ -105,6 +112,7 @@ export class EncounterStream<T extends { dispose(): void }> {
     this.stopped = true;
     this.cancelScheduled?.();
     this.cancelScheduled = undefined;
+    this.preparing?.controller.abort();
     for (const resource of this.live.values()) {
       this.operations.unmount(resource);
       resource.dispose();

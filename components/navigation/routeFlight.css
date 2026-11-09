@@ -1,0 +1,27 @@
+.route-content { min-height: 100vh; }
+.route-flight { position: fixed; inset: 0; z-index: 100000; background: #000104; color: #eeeae2; opacity: 1; transition: opacity 650ms ease; isolation: isolate; }
+.route-flight[data-exiting='true'] { opacity: 0; pointer-events: none; }
+.route-flight[data-destination='mars'] { transition-duration: 300ms; }
+.route-flight[data-landing='true'], .route-flight[data-destination='solar'][data-canvas-ready='true'] { background: transparent; }
+.route-flight-viewport { position: absolute; inset: 0; transition: opacity 300ms ease-in-out; }
+.route-flight[data-landing='true'][data-surface-ready='true'] .route-flight-viewport { opacity: 0; }
+.route-flight-shade { position:absolute; inset:0; pointer-events:none; background:linear-gradient(180deg,#0004 0%,transparent 20%,transparent 70%,#0008 100%); }
+.route-flight-handoff { position:absolute; inset:0; pointer-events:none; opacity:0; background:#0b0907; transition:opacity 380ms cubic-bezier(.4,0,.2,1); }
+.route-flight[data-stage='handoff'] .route-flight-handoff { opacity:1; }
+.route-flight[data-stage='handoff'] .route-flight-status, .route-flight[data-stage='handoff'] .route-flight-top, .route-flight[data-stage='handoff'] .route-flight-enter, .route-flight[data-stage='handoff'] .route-flight-caption { opacity:0; transition:opacity 220ms ease; }
+.flight-first-light { position:absolute; inset:0; pointer-events:none; background:radial-gradient(circle at 17% 22%,#bbbbba 0,.7px,transparent 1.3px),radial-gradient(circle at 76% 36%,#b4bec9 0,.8px,transparent 1.4px),radial-gradient(circle at 40% 77%,#8f979f 0,.6px,transparent 1.2px),radial-gradient(circle at 88% 81%,#666e78 0,.6px,transparent 1.2px); background-size: 411px 373px,613px 467px,337px 281px,523px 397px; animation: flight-first-light 24s linear infinite; }
+@keyframes flight-first-light { to { transform:translate3d(-18px,8px,0); } }
+.route-flight[data-canvas-ready='true'] .flight-first-light, .route-flight[data-landing='true'] .flight-first-light { display:none; }
+.route-content[data-flight-destination='solar'] > :not(.team-page), .route-content[data-flight-destination='solar'] .team-page > :not(.team-space) { transition:opacity 650ms ease; }
+.route-content[data-flight-destination='solar'][data-flight-reveal='false'] > :not(.team-page), .route-content[data-flight-destination='solar'][data-flight-reveal='false'] .team-page > :not(.team-space) { opacity:0; visibility:hidden; }
+.route-content[data-flight-reveal='false'] .mission-experience > :not(.mission-canvas) { visibility: hidden; }
+.route-flight > div:has(> canvas) { position: absolute !important; inset: 0; }
+.route-flight-top { position: absolute; inset: 32px 40px auto; display: flex; justify-content: space-between; gap: 24px; font-size: 9px; letter-spacing: .19em; color: #a3a6a9; pointer-events: none; }
+.route-flight-status { position: absolute; left: 40px; bottom: 62px; padding-left: 16px; border-left: 1px solid #d4bda677; pointer-events: none; text-shadow: 0 2px 12px #000; }
+.route-flight-status > span { font: 400 clamp(17px, 1.45vw, 22px) var(--font-display), sans-serif; letter-spacing: .025em; }
+.route-flight-status p { margin-top: 10px; font-size: 11px; color: #afb7bf; letter-spacing: .08em; }
+.route-flight-caption { position: absolute; left: 40px; bottom: 24px; font-size: 9px; letter-spacing: .08em; color: #9b9d9f; }
+.route-flight-enter { position: absolute; right: 40px; bottom: 48px; padding: 10px 0 10px 16px; border: 0; border-bottom: 1px solid #ffffff32; font-size: 11px; background: transparent; color: #eeeae2; }
+.route-flight-enter:focus-visible { outline: 2px solid #d8ff4f; outline-offset: 5px; }
+@media (max-width: 640px) { .route-flight-top { inset: 24px 20px auto; font-size: 8px; } .route-flight-status { left: 20px; bottom: 106px; } .route-flight-enter { right: 20px; bottom: 40px; } .route-flight-caption { left: 20px; bottom: 18px; font-size: 8px; } }
+@media (prefers-reduced-motion: reduce) { .route-flight, .route-flight[data-destination='mars'] { transition-duration: 120ms; } .route-flight-handoff { transition:none; } .flight-first-light { animation:none; } }

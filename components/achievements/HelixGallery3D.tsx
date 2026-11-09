@@ -1,4 +1,5 @@
 'use client';
+import { useRouteFlight, useRouteReady } from '@/components/navigation/RouteFlightContext';
 
 import {
   createContext,
@@ -74,8 +75,6 @@ const PAGE_SIZE = 8;
  *  Scroll Animation Constants                                         *
  * ================================================================== */
 const SCROLL_DAMPING   = 7.5;
-/** Matches the `.canvasFallback` opacity transition. */
-const VEIL_FADE_MS = 520;
 /** Scroll length granted to each record. */
 const SECTION_SVH_PER_RECORD = 88;
 const SECTION_SVH_PADDING = 96;
@@ -1004,10 +1003,10 @@ export default function HelixGallery3D() {
     cards: new Map(),
   });
   const [canvasActive, setCanvasActive] = useState(false);
-  const [canvasMounted, setCanvasMounted] = useState(false);
+  const canvasMounted = true;
   const [contextLost, setContextLost] = useState(false);
   const [shadersReady, setShadersReady] = useState(false);
-  const [veilMounted, setVeilMounted] = useState(true);
+  const { covered } = useRouteFlight();
   // Programs die with their context. Remounting the warm-up rebuilds them
   // behind the same curtain instead of stalling the first restored frame.
   const [warmupGeneration, setWarmupGeneration] = useState(0);
@@ -1033,6 +1032,7 @@ export default function HelixGallery3D() {
   // reported total rather than the pages loaded so far — otherwise the
   // document would grow under the reader on every fetch.
   const recordCount = Math.max(records.length, total ?? 0);
+  useRouteReady('archive', status !== 'loading' && (recordCount === 0 || shadersReady || contextLost));
 
   const handleShadersReady = useCallback(() => setShadersReady(true), []);
   const handleContextLost = useCallback((lost: boolean) => {
@@ -1115,54 +1115,6 @@ export default function HelixGallery3D() {
     return () => observer.disconnect();
   }, []);
 
-  // Create the context a viewport and a half ahead of the archive, then keep
-  // it for the lifetime of the route. Building this scene's GPU programs costs
-  // seconds of main thread on a cold context; a canvas that is retired on
-  // scroll-away pays that price again every time the reader comes back.
-  useEffect(() => {
-    if (canvasMounted) return undefined;
-    const container = containerRef.current;
-    if (!container) return undefined;
-
-    let idleHandle = 0;
-    let fallbackTimer = 0;
-    const mount = () => setCanvasMounted(true);
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        observer.disconnect();
-        // Hydration and the hero's own first paint come first. Warming the
-        // archive during the reader's approach is free; warming it while the
-        // page is still becoming interactive is not.
-        if (typeof window.requestIdleCallback === 'function') {
-          idleHandle = window.requestIdleCallback(mount, { timeout: 1_500 });
-        } else {
-          fallbackTimer = window.setTimeout(mount, 300);
-        }
-      },
-      { rootMargin: '150% 0px' },
-    );
-    observer.observe(container);
-
-    return () => {
-      observer.disconnect();
-      if (idleHandle) window.cancelIdleCallback?.(idleHandle);
-      if (fallbackTimer) window.clearTimeout(fallbackTimer);
-    };
-  }, [canvasMounted]);
-
-  // Retire the curtain only after its fade, so the archive is never revealed
-  // in a single frame and the spinner stops animating once it is gone.
-  useEffect(() => {
-    if (!shadersReady) {
-      setVeilMounted(true);
-      return undefined;
-    }
-    const timer = window.setTimeout(() => setVeilMounted(false), VEIL_FADE_MS);
-    return () => window.clearTimeout(timer);
-  }, [shadersReady]);
-
   useEffect(() => () => {
     scroll.target = 0;
     scroll.current = 0;
@@ -1222,7 +1174,7 @@ export default function HelixGallery3D() {
             >
               <HybridFrameGovernor
                 startupDurationMs={1_200}
-                suspended={!canvasActive}
+                suspended={shadersReady && (!canvasActive || covered)}
                 reduceMotion={reduceMotion}
               />
               <WebGLRendererLifecycle />
@@ -1274,15 +1226,6 @@ export default function HelixGallery3D() {
           </>
         )}
 
-        {veilMounted && (
-          <div
-            className={styles.canvasFallback}
-            data-ready={shadersReady && ready ? 'true' : undefined}
-            aria-hidden="true"
-          >
-            <i /><span>INITIALIZING ORBITAL ARCHIVE</span>
-          </div>
-        )}
         {status === 'error' && (
           <div className={styles.contextNotice} role="status">
             <span>ARCHIVE LINK INTERRUPTED</span>

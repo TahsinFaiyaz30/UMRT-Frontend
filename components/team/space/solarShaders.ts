@@ -1,4 +1,5 @@
 import { saturnRingProfileGLSL } from './solarRingShader';
+import { reconstructedIceGLSL } from './reconstructedIceShader';
 
 export const solarVertex = /* glsl */ `
 uniform sampler2D uHeight;
@@ -30,6 +31,9 @@ void main() {
 const lighting = /* glsl */ `
 uniform vec3 uSun;
 uniform vec4 uOccluders[4];
+#ifndef SOLAR_OCCLUDER_COUNT
+#define SOLAR_OCCLUDER_COUNT 4
+#endif
 varying vec2 vUv;
 varying vec3 vNormal;
 varying vec3 vViewPosition;
@@ -37,12 +41,12 @@ varying vec3 vWorldPosition;
 varying vec3 vLocalPosition;
 float visibility() {
   float visible = 1.0;
-  for (int i=0; i<4; i++) {
+  for (int i=0; i<SOLAR_OCCLUDER_COUNT; i++) {
     vec3 offset = uOccluders[i].xyz - vWorldPosition;
     float along = dot(offset, uSun);
     float radius = uOccluders[i].w;
-    float distanceToRay = length(offset - along * uSun);
     if (along > radius && radius > 0.0) {
+      float distanceToRay = length(offset - along * uSun);
       float edge = max(radius * 0.04, along * 0.0023);
       visible *= smoothstep(radius - edge, radius + edge, distanceToRay);
     }
@@ -55,6 +59,10 @@ export const solarSurfaceFragment = /* glsl */ `
 ${lighting}
 uniform sampler2D uMap;
 uniform float uMapOffset;
+uniform sampler2D uDetailConfidence;
+uniform sampler2D uReconstructionColor;
+uniform float uReconstructionKind;
+uniform float uReconstructionEnabled;
 uniform sampler2D uNight;
 uniform sampler2D uClouds;
 uniform sampler2D uNormalMap;
@@ -74,6 +82,7 @@ uniform vec3 uParentCenter;
 uniform float uParentRadius;
 uniform float uRings;
 ${saturnRingProfileGLSL}
+${reconstructedIceGLSL}
 vec3 terrainNormal(vec3 geometricNormal) {
   vec3 q0=dFdx(vViewPosition),q1=dFdy(vViewPosition);
   vec2 st0=dFdx(vUv),st1=dFdy(vUv);
@@ -91,7 +100,9 @@ void main() {
   vec3 N = normalize(vNormal);
   vec3 V = normalize(-vViewPosition);
   vec3 L = normalize(mat3(viewMatrix) * uSun);
-  vec3 color = mix(uBaseColor, texture2D(uMap,vec2(fract(vUv.x+uMapOffset),vUv.y)).rgb, uHasMap);
+  // RepeatWrapping handles longitude without a derivative discontinuity.
+  vec2 mapUv=vec2(vUv.x+uMapOffset,vUv.y);
+  vec3 color = mix(uBaseColor, texture2D(uMap,mapUv).rgb, uHasMap);
   if (uNoDataFill > .5) {
     // Voyager did not observe these northern hemispheres. A featureless
     // neutral area denotes missing data; black atlas pixels are not real ice.
@@ -111,6 +122,11 @@ void main() {
     color *= 0.995 + .005*streak;
   }
   if (uHasNormal > .5) N=terrainNormal(N);
+  if (uReconstructionKind > .5 && uReconstructionEnabled > .5) {
+    float confidence=texture2D(uDetailConfidence,mapUv).r;
+    color=mix(texture2D(uReconstructionColor,mapUv).rgb,color,confidence);
+    applyReconstructedIce(color,N,vLocalPosition,1.-confidence,uReconstructionKind);
+  }
   float day=dot(N,L);
   float eclipse=visibility();
   if (uRings > 0.5) {
@@ -159,6 +175,24 @@ void main() {
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
+
+/** Body properties never change during a material's lifetime. Making them
+ * compile-time constants lets the driver remove unused samplers, procedural
+ * ice, oceans, cloud response and ring code instead of reserving registers for
+ * every possible planet. Texture resolution and the surviving math are intact.
+ */
+export function specializeSolarSurface(uniforms: Record<string, { value: unknown }>) {
+  const fixed = [
+    'uHasMap', 'uEarth', 'uHasNormal', 'uCloudPlanet', 'uNeptune', 'uVenus',
+    'uTitan', 'uNoDataFill', 'uRings', 'uReconstructionKind',
+  ];
+  let fragment = solarSurfaceFragment;
+  for (const name of fixed) {
+    const value = uniforms[name].value as number;
+    fragment = fragment.replace(`uniform float ${name};`, `const float ${name} = ${value.toFixed(1)};`);
+  }
+  return fragment;
+}
 
 export const solarCloudFragment = /* glsl */ `
 ${lighting}

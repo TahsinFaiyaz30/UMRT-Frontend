@@ -10,6 +10,7 @@
  */
 
 import { useState } from 'react';
+import { useRouteReady } from '@/components/navigation/RouteFlightContext';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useContentRecords, type CrewMember } from '@/lib/content';
 import { MemberCard } from './MemberCard';
@@ -18,9 +19,10 @@ import { reveal, stagger } from './reveal';
 
 export function LeadershipRoster() {
   const [inspected, setInspected] = useState<CrewMember | null>(null);
-  const { records: crew } = useContentRecords('crew');
-  const { records: tiers } = useContentRecords('teamTiers');
-  const { records: divisions } = useContentRecords('divisions');
+  const { records: crew, status: crewStatus } = useContentRecords('crew');
+  const { records: tiers, status: tierStatus } = useContentRecords('teamTiers');
+  const { records: divisions, status: divisionStatus } = useContentRecords('divisions');
+  useRouteReady('content', [crewStatus, tierStatus, divisionStatus].every(status => status !== 'loading'));
   const reduce = useReducedMotion();
 
   const crewById = new Map(crew.map((member) => [member.id, member]));

@@ -24,7 +24,7 @@ type SmaaWithLoadEvent = SMAAEffect & {
 };
 
 /** Explicit ownership keeps every framebuffer and effect inside this lifetime. */
-export function SpacePostProcessing() {
+export function SpacePostProcessing({ suspended = false }: { suspended?: boolean } = {}) {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
@@ -143,7 +143,7 @@ export function SpacePostProcessing() {
 
   useFrame((_, delta) => {
     const composer = composerRef.current;
-    if (!composer) return;
+    if (!composer || suspended) return;
     const previousAutoClear = gl.autoClear;
     const previousTarget = gl.getRenderTarget();
     gl.autoClear = true;

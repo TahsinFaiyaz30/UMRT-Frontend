@@ -133,6 +133,7 @@ export function ScrollDirector({
   };
 
   useFrame((state, delta) => {
+    if (scene.userData.arrivalActive) return;
     const progress = clamp(progressRef.current ?? 0);
     if (progress >= phases[phases.length - 1].start) {
       scene.userData.freeExploreActive = true;

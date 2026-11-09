@@ -85,6 +85,7 @@ web_modules/
 
 # Next.js build output
 .next
+.next-flight-*/
 out
 
 # Nuxt.js build / generate output
@@ -150,4 +151,18 @@ dist
 
 RESOURCES/
 /.playwright-cli
+/output
 /output/playwright
+
+# Test files, folders, and reports
+scripts/test-*.cjs
+scripts/test-*.mjs
+scripts/test-*.js
+scripts/test/
+scripts/tests/
+test/
+tests/
+__tests__/
+*.test.*
+*.spec.*
+

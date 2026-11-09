@@ -11,6 +11,8 @@ export interface FlightState {
   /** Actual camera travel in the fixed 3D world, distinct from scroll pacing. */
   worldDistance: number;
   openingReady: boolean;
+  /** Native loading approach, shared with the foreground cruise spacecraft. */
+  arrivalProgress: number;
   sectorIndex: number;
   observationMode: boolean;
   autoDrift: boolean;
@@ -24,6 +26,7 @@ export interface FlightState {
   viewMagnification: number;
   inspectSunspots: boolean;
   solarView: 'euv' | 'white-light';
+  reconstructIce: boolean;
 }
 
 export const flightState: FlightState = {
@@ -32,6 +35,7 @@ export const flightState: FlightState = {
   origin: 0,
   worldDistance: 0,
   openingReady: false,
+  arrivalProgress: 0,
   sectorIndex: 0,
   observationMode: false,
   autoDrift: true,
@@ -43,6 +47,7 @@ export const flightState: FlightState = {
   viewMagnification: 1,
   inspectSunspots: false,
   solarView: 'euv',
+  reconstructIce: true,
 };
 
 export interface FlightPose {

@@ -26,6 +26,14 @@ void main() {
   if (impact2 < 1. && closest > 0.) end = min(end, closest - sqrt(1. - impact2));
   if (end <= start) discard;
 
+  // strands <= 1, height <= .0095 and the fade can only reduce density.
+  // This is an upper bound on the *entire* ray, not a lower sample budget:
+  // reject only rays the existing final radiance cutoff would discard anyway.
+  vec3 nearest = uCameraLocal + ray * clamp(closest, start, end);
+  float minimumAltitude = max(length(nearest) - 1. - .00001, 0.);
+  float maximumRadiance = 2.6 * (end - start) * exp(-minimumAltitude / .0095);
+  if (maximumRadiance < .00008) discard;
+
   // Integrate only the visible atmosphere, with its front depth. This also
   // works for off-axis views, large world coordinates and closer inspection.
   vec4 front = uProjection * uViewFromLocal * vec4(uCameraLocal + ray * start, 1.);

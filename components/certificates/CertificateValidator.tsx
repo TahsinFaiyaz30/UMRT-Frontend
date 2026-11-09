@@ -1,4 +1,5 @@
 'use client';
+import { useRouteReady } from '@/components/navigation/RouteFlightContext';
 
 import {
   useEffect,
@@ -198,6 +199,7 @@ export function CertificateValidator() {
   const [query, setQuery] = useState('');
   const [result, setResult] = useState<CertificateLookupResult | null>(null);
   const { records, status: fetchStatus } = useContentRecords('certificates');
+  useRouteReady('registry', fetchStatus !== 'loading');
   const indexes = useMemo(() => buildCertificateIndexes(records), [records]);
 
   useEffect(() => {

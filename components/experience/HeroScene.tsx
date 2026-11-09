@@ -20,6 +20,10 @@ import {
   type SolarLightingValues,
 } from '@/lib/solarCalibration';
 import { disposeTexture } from '@/lib/threeDisposal';
+import { MarsArrival } from '@/components/navigation/MarsArrival';
+import { useRouteFlight } from '@/components/navigation/RouteFlightContext';
+import { LandingAtmosphere } from '@/components/navigation/flight/landingAtmosphere';
+import { TERRAIN_LOW_COLOR, TERRAIN_HIGH_COLOR, SUSPENDED_DUST_REFLECTANCE } from '@/lib/marsSurfacePalette';
 
 const GROUND_TEXTURES: string[] = [
   '/textures/mars-ground/albedo.jpg',
@@ -148,6 +152,7 @@ export const HeroScene = forwardRef<
   // CinematicGround consumes the same resource below once its textures resolve.
   getTerrainHeightResource(quality);
   const { gl, scene } = useThree();
+  const { landing } = useRouteFlight();
   const groundRef = useRef<THREE.Mesh>(null);
   const ambientLightRef = useRef<THREE.AmbientLight>(null);
   const hemisphereLightRef = useRef<THREE.HemisphereLight>(null);
@@ -308,14 +313,22 @@ export const HeroScene = forwardRef<
         sunDaylightRef={liveSunDaylightRef}
         sunRevisionRef={liveSunRevisionRef}
       />
-      <CelestialBackdrop
+      <group visible={!landing}><CelestialBackdrop
         quality={quality}
         sunDirectionRef={liveSunPositionRef}
         sunRevisionRef={liveSunRevisionRef}
         sunColor={solar.color}
-      />
+      /></group>
 
-      <DustStorm
+      {landing ? <LandingAtmosphere
+        quality={quality}
+        sunDirectionRef={liveSunPositionRef}
+        sunDaylightRef={liveSunDaylightRef}
+        sunColor={solar.color}
+        sunGlow={solar.glow}
+        sunStrength={solar.intensity / 3.25}
+        dustReflectance={SUSPENDED_DUST_REFLECTANCE}
+      /> : <DustStorm
         quality={quality}
         sunDirectionRef={liveSunPositionRef}
         sunDaylightRef={liveSunDaylightRef}
@@ -323,8 +336,9 @@ export const HeroScene = forwardRef<
         sunColor={solar.color}
         sunGlow={solar.glow}
         sunStrength={solar.intensity / 3.25}
-      />
+      />}
       <CinematicGround quality={quality} groundRef={groundRef} />
+      <MarsArrival groundRef={groundRef} />
       <SoilInteraction
         groundRef={groundRef}
         quality={quality}
@@ -334,7 +348,7 @@ export const HeroScene = forwardRef<
         sunColor={solar.color}
         sunStrength={solar.intensity / 3.25}
       />
-      <SignalRings />
+      <group visible={!landing}><SignalRings /></group>
       <DustField
         count={particleCountFor(quality)}
         sunDirectionRef={liveSunPositionRef}
@@ -345,7 +359,7 @@ export const HeroScene = forwardRef<
         sunStrength={solar.intensity / 3.25}
       />
 
-      <group visible={!dismantleActive}>
+      <group visible={!dismantleActive && !landing}>
         <ModelRig ref={ref} running={false} />
       </group>
       {dismantleMounted && dismantleProgressRef && (
@@ -366,19 +380,6 @@ const SURFACE_BUMPS: Array<[number, number, number, number]> = [
   [-6, 21, 3.3, 1.24],
   [3.5, 15, 1.8, 0.46],
 ];
-
-const TERRAIN_LOW_COLOR = '#571a0f';
-const TERRAIN_HIGH_COLOR = '#a9472c';
-// Shared compacted-regolith average. Both the terrain vertex palette and
-// suspended dust derive from these same local iron-oxide endpoints.
-const TERRAIN_REGOLITH_AVERAGE = new THREE.Color(TERRAIN_LOW_COLOR)
-  .lerp(new THREE.Color(TERRAIN_HIGH_COLOR), 0.52);
-// Loose airborne fines scatter through pore space and present far more surface
-// area than compacted ground. Keep the terrain hue, but lift it toward the
-// brighter ferric fraction so solar-lit dust remains visible without becoming
-// an emissive orange overlay.
-const SUSPENDED_DUST_REFLECTANCE = TERRAIN_REGOLITH_AVERAGE.clone()
-  .lerp(new THREE.Color('#c97852'), 0.58);
 
 function hash2(x: number, y: number) {
   const value = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;

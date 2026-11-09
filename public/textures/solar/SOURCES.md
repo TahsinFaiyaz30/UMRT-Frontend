@@ -302,3 +302,48 @@ No source photographs, second full-resolution solar map, or intermediate
 projection buffers are retained by the browser. Filter changes reuse the
 same material and atlas. Sources are downloaded during offline preparation
 into the ignored `output/playwright/solar-source-cache` directory.
+
+## Labelled Pluto/Charon reconstruction, 25 September 2026
+
+The default **Maps + simulated detail** terrain view augments low-resolution
+and unobserved regions of Pluto and Charon. **Observed maps only** displays
+the original mosaics. NASA's [global map explanation](https://www.nasa.gov/image-article/pluto-global-perspective/)
+and [Charon map explanation](https://www.jpl.nasa.gov/images/pia19866-global-map-of-plutos-moon-charon/)
+describe the large resolution differences between encounter and far hemispheres.
+The added terrain is an artistic reconstruction, not newly recovered observations.
+
+`prepare-ice-detail-masks.mjs` derives three small assets per body from the
+credited source maps already listed above:
+
+- `*-detail.webp` (1024 × 512, lossless, linear): a heuristic preservation mask.
+  It combines local detail with the central flyby footprint and known coverage.
+  Smooth photographed plains are protected; this is not an instrument-derived
+  resolution/confidence product.
+- `*-reconstructed-base.webp` (1024 × 512, sRGB): broad source colors used only
+  within reconstructed areas, removing magnified photographic blur underneath
+  new fine structure. Sharp observed areas retain the original large maps.
+- `*-ice-micro.webp` (1024 × 1024, lossless, linear): high-pass texture exemplars
+  from detailed photographed ice. Triplanar reuse in unobserved areas is itself
+  simulation; those borrowed patterns do not establish real local geography.
+
+A deterministic 3D body-coordinate field adds crater bowls/rims, broken ice
+ridges and finer relief. Pluto and Charon use different seeds and crater
+abundances. Detail affects surface normals and reflectance on the existing
+3D spheres; it is not measured topography or displaced silhouette geometry.
+Features remain attached while the bodies rotate. Derivative filtering and
+bounded normal slopes avoid subpixel glitter; longitude wrapping uses the
+texture sampler rather than a discontinuous `fract` before mip selection.
+
+Six additional maps cost 16 MiB decoded RGBA, about 21.3 MiB with mipmaps,
+only while Pluto/Charon are resident. Their leases, decoded bitmaps and GPU
+textures retire with that encounter. Mode changes reuse the existing maps
+and shader program without starting more loads.
+
+## Mars navigation film, 1 October 2026
+
+The film reuses the 4096 x 2048 Mars color and MOLA normal maps credited
+above. It does not download the lower-resolution navigation preview.
+Both maps prepare asynchronously during cruise and are retired with the
+navigation renderer, including their decoded ImageBitmaps. Local surface
+shading below map resolution is simulated; the landing itself uses the
+existing Home terrain, soil texture, deformation and dust system.

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { useFrame, useThree } from '@react-three/fiber';
+import * as THREE from 'three';
 import { createEncounter } from './encounterCatalog';
 import { createEncounterObject } from './encounterObjects';
 import { EncounterStream } from './encounterStream';
@@ -31,10 +32,10 @@ export function CelestialVoyage({ onOpeningReady }: { onOpeningReady: (ready: bo
   const planRef = useRef({ key: -1, requested: [0] });
   const telemetryTime = useRef(0);
   const opened = useRef(false);
+  const view = useRef({ frustum: new THREE.Frustum(), matrix: new THREE.Matrix4(), bounds: new THREE.Sphere() });
 
   useEffect(() => {
     let retired = false;
-    const controller = new AbortController();
     planRef.current.key = -1;
     opened.current = false;
     flightState.openingReady = false;
@@ -42,9 +43,20 @@ export function CelestialVoyage({ onOpeningReady }: { onOpeningReady: (ready: bo
     onOpeningReady(false);
     const stream = new EncounterStream<EncounterObject>({
       create: (index) => createEncounterObject(createEncounter(index)),
-      prepare: async (object) => {
-        await object.prepare?.(controller.signal);
-        await prepareEncounterShaders(gl, object.group, camera, scene, controller.signal);
+      prepare: async (object, signal) => {
+        // Map loading may dispose on abort. Disconnect that cancellation path
+        // before compiling: the shader poller must stop before GPU disposal.
+        const loading = new AbortController();
+        const abortLoading = () => loading.abort();
+        signal.addEventListener('abort', abortLoading, { once: true });
+        try {
+          signal.throwIfAborted();
+          await object.prepare?.(loading.signal);
+        } finally {
+          signal.removeEventListener('abort', abortLoading);
+        }
+        signal.throwIfAborted();
+        await prepareEncounterShaders(gl, object.group, camera, scene, signal);
       },
       mount: (object, index) => {
         const descriptor = createEncounter(index);
@@ -52,6 +64,13 @@ export function CelestialVoyage({ onOpeningReady }: { onOpeningReady: (ready: bo
         object.group.position.z = -encounterWorldDistance(index) + flightState.origin;
         object.group.name = `encounter-${index}-${descriptor.kind}`;
         object.group.userData.encounterIndex = index;
+        // Conservative motion bounds include complete moon orbits, tails,
+        // rings and coronae, so culling cannot clip a visible companion.
+        const extent = descriptor.kind === 'comet' ? 11
+          : descriptor.systemRadius ? descriptor.systemRadius + 1
+            : descriptor.kind === 'black-hole' ? 5 : descriptor.rings ? 3 : 2;
+        object.group.userData.streamingRadius = descriptor.radius * extent;
+        object.group.userData.streamingInitialized = false;
         object.group.visible = false;
         scene.add(object.group);
       },
@@ -68,7 +87,6 @@ export function CelestialVoyage({ onOpeningReady }: { onOpeningReady: (ready: bo
       retired = true;
       streamRef.current = null;
       stream.dispose();
-      controller.abort();
       delete scene.userData.spaceVoyage;
     };
     // Retire before the preparation poller sees the same loss event. Abort
@@ -111,10 +129,23 @@ export function CelestialVoyage({ onOpeningReady }: { onOpeningReady: (ready: bo
     flightState.generationState = planRef.current.requested.every((index) => stream.live.has(index)) ? 'ready' : 'preparing';
 
     if (!flightState.reducedMotion) clockRef.current += Math.min(delta, 0.05);
+    camera.updateMatrixWorld();
+    view.current.matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    view.current.frustum.setFromProjectionMatrix(view.current.matrix);
     for (const [index, object] of stream.live) {
       object.group.position.z = -encounterWorldDistance(index) + flightState.origin;
-      object.group.visible = opened.current;
-      object.update(clockRef.current, flightState.reducedMotion ? 0 : Math.min(delta, 0.05));
+      view.current.bounds.center.copy(object.group.position);
+      view.current.bounds.radius = object.group.userData.streamingRadius;
+      const visible = opened.current && view.current.frustum.intersectsSphere(view.current.bounds);
+      // Establish the original entry epoch once, even outside the frustum.
+      // Subsequent motion evaluates absolute time when the body returns.
+      const initialize = opened.current && !object.group.userData.streamingInitialized;
+      object.group.visible = visible || initialize;
+      if (visible || initialize) {
+        object.update(clockRef.current, flightState.reducedMotion ? 0 : Math.min(delta, 0.05));
+        object.group.userData.streamingInitialized = true;
+      }
+      object.group.visible = visible;
     }
     telemetryTime.current += delta;
     if (process.env.NODE_ENV !== 'production' && telemetryTime.current > 0.5) {

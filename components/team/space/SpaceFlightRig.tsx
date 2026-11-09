@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { useRouteFlight } from '@/components/navigation/RouteFlightContext';
 import { createEncounter } from './encounterCatalog';
 import { encounterWorldDistance, travelWorldDistance } from './encounterPresentation';
 import { cameraTravelDistance, flightState, isFlightControlTarget, sampleFlightPose } from './spaceFlightState';
@@ -12,6 +13,8 @@ import { ENCOUNTER_OFFSET, SCROLL_WORLD_SCALE, SECTOR_LENGTH } from './spaceType
 const MAX_SPEED = 420;
 const MAX_INPUT_LEAD = 680;
 const AUTO_DRIFT_SPEED = 68;
+const ARRIVAL_SETBACK = 900;
+const ARRIVAL_DURATION = 2.2;
 
 export function SpaceFlightRig() {
   const camera = useThree((state) => state.camera);
@@ -19,6 +22,17 @@ export function SpaceFlightRig() {
   const size = useThree((state) => state.size);
   const invalidate = useThree((state) => state.invalidate);
   const pathname = usePathname();
+  const { visible, ready, reduced, destination, finish, setStage } = useRouteFlight();
+  const arrival = useRef({
+    active: destination === 'solar' && visible,
+    waiting: 0,
+    elapsed: 0,
+    started: false,
+    finished: false,
+    notified: false,
+    offset: new THREE.Vector3(0, 0, reduced ? 0 : ARRIVAL_SETBACK),
+    start: new THREE.Vector3(),
+  });
   const pageDistance = useRef(0);
   const observationTarget = useRef(0);
   const previousMode = useRef(false);
@@ -56,6 +70,7 @@ export function SpaceFlightRig() {
     pageDistance.current = distance;
     observationTarget.current = distance;
     flightState.distance = distance;
+    flightState.arrivalProgress = 0;
     flightState.targetDistance = distance;
     flightState.sectorIndex = Math.floor(distance / SECTOR_LENGTH);
     flightState.origin = flightState.sectorIndex * SECTOR_LENGTH;
@@ -80,6 +95,7 @@ export function SpaceFlightRig() {
     reduced.addEventListener('change', updateMotion);
 
     const navigate = (delta: number) => {
+      if (arrival.current.active) return;
       flightState.inspectSunspots = false;
       observationTarget.current = THREE.MathUtils.clamp(
         observationTarget.current + delta,
@@ -109,6 +125,7 @@ export function SpaceFlightRig() {
       }
     };
     const handlePointerDown = (event: PointerEvent) => {
+      if (arrival.current.active) return;
       if (!flightState.observationMode || event.pointerType === 'touch' || event.button !== 0
         || isFlightControlTarget(event.target)) return;
       drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -116,6 +133,7 @@ export function SpaceFlightRig() {
       lastInteraction.current = performance.now();
     };
     const handlePointerMove = (event: PointerEvent) => {
+      if (arrival.current.active) return;
       if (event.pointerType === 'touch') return;
       pointerTarget.current.set(event.clientX / window.innerWidth * 2 - 1, 1 - event.clientY / window.innerHeight * 2);
       if (flightState.observationMode && drag.current?.id === event.pointerId) {
@@ -130,6 +148,7 @@ export function SpaceFlightRig() {
     };
     const releasePointer = () => { drag.current = null; };
     const handleTouchStart = (event: TouchEvent) => {
+      if (arrival.current.active) return;
       if (!flightState.observationMode || isFlightControlTarget(event.target) || event.touches.length !== 1) {
         touch.current = null;
         return;
@@ -186,7 +205,36 @@ export function SpaceFlightRig() {
 
   useFrame((_, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
-    const observing = flightState.observationMode;
+    const entry = arrival.current;
+    if (entry.active) {
+      if (entry.finished && !visible) entry.active = false;
+      else if (ready && flightState.openingReady) {
+        if (!entry.started) {
+          entry.started = true;
+          entry.start.copy(entry.offset);
+          setStage('approach');
+        }
+        entry.elapsed = Math.min(ARRIVAL_DURATION, entry.elapsed + delta);
+        const t = reduced ? 1 : entry.elapsed / ARRIVAL_DURATION;
+        // Zero speed and acceleration at both ends. The captured waiting pose
+        // means even a long preparation cannot jump when approach begins.
+        const eased = t * t * t * (t * (t * 6 - 15) + 10);
+        entry.offset.copy(entry.start).multiplyScalar(1 - eased);
+        entry.finished = t === 1;
+      } else if (!entry.started) {
+        entry.waiting += delta;
+        // Drift within a fixed corridor; loading time never sends the camera
+        // past the real opening bodies or accumulates travel to undo later.
+        entry.offset.set(
+          reduced ? 0 : Math.sin(entry.waiting * 0.22) * 8,
+          reduced ? 0 : Math.sin(entry.waiting * 0.17) * 4,
+          reduced ? 0 : ARRIVAL_SETBACK + Math.sin(entry.waiting * 0.14) * 45,
+        );
+      }
+    }
+    const arriving = entry.active;
+    flightState.arrivalProgress = entry.finished ? 1 : entry.elapsed / ARRIVAL_DURATION;
+    const observing = flightState.observationMode && !arriving;
     if (camera instanceof THREE.PerspectiveCamera) {
       const zoom = observing ? flightState.viewMagnification : 1;
       if (Math.abs(camera.zoom - zoom) > 0.0001) {
@@ -236,6 +284,12 @@ export function SpaceFlightRig() {
       ? Math.min(nextDistance, Math.max(flightState.distance, flightState.readyThroughDistance))
       : nextDistance;
     if (!flightState.openingReady) flightState.distance = 0;
+    if (arriving) {
+      flightState.distance = 0;
+      flightState.targetDistance = 0;
+      pointer.current.set(0, 0);
+      pointerTarget.current.set(0, 0);
+    }
     const distance = flightState.distance;
     flightState.sectorIndex = Math.floor(distance / SECTOR_LENGTH);
 
@@ -258,6 +312,7 @@ export function SpaceFlightRig() {
       pose.current.y + pointer.current.y * 0.8 * parallax,
       -worldDistance + flightState.origin,
     );
+    if (arriving) camera.position.add(entry.offset);
     let yaw = pose.current.yaw;
     if (camera instanceof THREE.PerspectiveCamera) {
       const aspect = Math.max(1, size.width) / Math.max(1, size.height);
@@ -313,6 +368,17 @@ export function SpaceFlightRig() {
     } else inspectedRegion.current = -1;
     camera.lookAt(lookAt.current);
   }, -2);
+
+  // The existing composer renders at priority 1. Release the route only after
+  // its native final camera pose has actually drawn, with no second canvas or
+  // transfer of camera state at the end of the introduction.
+  useFrame(() => {
+    const entry = arrival.current;
+    if (!entry.active || !entry.finished || entry.notified) return;
+    entry.notified = true;
+    setStage('arrived');
+    finish();
+  }, 2);
 
   return null;
 }
