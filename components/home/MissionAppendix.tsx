@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { CrewTeaser } from './CrewTeaser';
 import { OutreachLog } from './OutreachLog';
 import { PartnerMarks } from './PartnerMarks';
 import { SurfaceRecord } from './SurfaceRecord';
@@ -64,7 +63,6 @@ export function MissionAppendix({
         <SurfaceRecord />
         <TransmissionFilm />
         <OutreachLog />
-        <CrewTeaser />
         <PartnerMarks />
       </div>
     </>

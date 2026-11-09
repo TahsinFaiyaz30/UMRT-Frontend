@@ -59,26 +59,8 @@
       ]
     },
     {
-      "id": "crew-teaser",
-      "index": "11",
-      "kicker": "Crew / command structure",
-      "echo": "CREW",
-      "title": {
-        "lead": "PEOPLE",
-        "outline": "BUILD",
-        "accent": "MACHINES."
-      },
-      "lede": "{headcount} students across mechanical, electrical, autonomous, aerial, science, media and logistics. These are the people the rest of the roster reports into.",
-      "specs": [
-        { "label": "Roster", "value": "{headcount}" },
-        { "label": "Sub-teams", "value": "{units}" },
-        { "label": "Shown here", "value": "{leads} leads" }
-      ],
-      "footnote": "Full {headcount}-person roster in preparation"
-    },
-    {
       "id": "partner-marks",
-      "index": "12",
+      "index": "11",
       "kicker": "Support network",
       "echo": "BACKING",
       "title": { "lead": "BACKED", "outline": "BY", "accent": "" },
