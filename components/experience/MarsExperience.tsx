@@ -64,6 +64,7 @@ export default function MarsExperience() {
   const manualDismantleRef = useRef(false);
   const dismantleStartRef = useRef<number | null>(null);
   const dismantleRafRef = useRef(0);
+  const lenisRef = useRef<Lenis | null>(null);
 
   const resetMissionToTop = useCallback(() => {
     cancelAnimationFrame(dismantleRafRef.current);
@@ -253,6 +254,75 @@ export default function MarsExperience() {
     };
   }, [measureScrollableDistance, syncScrollProgress]);
 
+  const scrollToHashTarget = useCallback(
+    (rawHash: string, smoothScroll = true): boolean => {
+      const hash = rawHash.replace(/^#/, '');
+      if (!hash) return false;
+      measureScrollableDistance();
+
+      const phase = phases.find((item) => item.name === hash);
+      let targetY: number | null = null;
+      if (phase) {
+        const targetProgress =
+          phase.name === 'hero_intro'
+            ? 0
+            : phase.name === 'final_recenter'
+              ? 0.838
+              : (phase.start + phase.end) * 0.5;
+        targetY = Math.round(targetProgress * scrollableDistanceRef.current);
+      } else {
+        const element = document.getElementById(hash);
+        if (element) {
+          targetY = Math.max(0, Math.round(element.getBoundingClientRect().top + window.scrollY - 76));
+        }
+      }
+
+      if (targetY === null) return false;
+
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(targetY, { immediate: !smoothScroll || reduceMotion });
+      }
+      if (!lenisRef.current || !smoothScroll || reduceMotion) {
+        window.scrollTo({
+          top: targetY,
+          left: 0,
+          behavior: smoothScroll && !reduceMotion ? 'smooth' : 'auto',
+        });
+      }
+      syncScrollProgress();
+      return true;
+    },
+    [measureScrollableDistance, reduceMotion, syncScrollProgress],
+  );
+
+  useEffect(() => {
+    if (!window.location.hash) return undefined;
+    const raf = window.requestAnimationFrame(() => {
+      scrollToHashTarget(window.location.hash, false);
+    });
+    return () => window.cancelAnimationFrame(raf);
+  }, [scrollToHashTarget]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      if (window.location.hash) {
+        scrollToHashTarget(window.location.hash, true);
+      }
+    };
+    const onCustomHash = (event: Event) => {
+      const detail = (event as CustomEvent<{ hash?: string }>).detail;
+      if (detail?.hash && scrollToHashTarget(detail.hash, true)) {
+        event.preventDefault();
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    window.addEventListener('umrt:navigate-hash', onCustomHash);
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('umrt:navigate-hash', onCustomHash);
+    };
+  }, [scrollToHashTarget]);
+
   useEffect(() => {
     let pointerUiFrame = 0;
     let latestClientX = 0;
@@ -362,6 +432,7 @@ export default function MarsExperience() {
       wheelMultiplier: 0.92,
       touchMultiplier: 1.12,
     });
+    lenisRef.current = lenis;
     let frame = 0;
     let activeUntil = performance.now() + 120;
 
@@ -404,6 +475,7 @@ export default function MarsExperience() {
       stopVirtualScrollListener();
       window.removeEventListener('scroll', wake);
       document.removeEventListener('visibilitychange', handleVisibility);
+      lenisRef.current = null;
       lenis.destroy();
     };
   }, [loaderVisible, reduceMotion]);

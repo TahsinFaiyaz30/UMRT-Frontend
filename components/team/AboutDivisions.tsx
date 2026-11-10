@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useContentRecords } from '@/lib/content';
 import { useRouteReady } from '@/components/navigation/RouteFlightContext';
@@ -97,6 +98,19 @@ export const AboutDivisions = () => {
   useRouteReady('content', status !== 'loading');
   const reduce = useReducedMotion();
 
+  useEffect(() => {
+    if (divisions.length === 0) return;
+    const hash = window.location.hash.replace(/^#/, '');
+    if (!hash) return;
+    const el = document.getElementById(hash);
+    if (!el) return;
+    const raf = requestAnimationFrame(() => {
+      const y = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 92);
+      window.scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [divisions.length, reduce]);
+
   return (
     <section className="team-about" aria-labelledby="team-architecture-heading">
       <div className="team-section-header">
@@ -131,7 +145,12 @@ export const AboutDivisions = () => {
         {/* Accents come from the site palette (`--signal`/`--solar`), not from
             `division.color` — those stock hues are off-brand here. */}
         {divisions.map((division, idx) => (
-          <div key={division.id} className="team-division-block">
+          <div
+            key={division.id}
+            id={division.id}
+            className="team-division-block"
+            style={{ scrollMarginTop: '96px' }}
+          >
             {/* Graphic pane */}
             <motion.div
               className="team-division-graphic"

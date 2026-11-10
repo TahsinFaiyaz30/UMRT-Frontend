@@ -118,12 +118,18 @@ export function CinematicObservationHUD() {
         <div ref={controls} tabIndex={-1} className="observation-hud" role="region" aria-label="Universe observation controls">
           <div className="observation-hud-top">
             <div className="observation-telemetry">
-              <div className="observation-tag">DEEP SPACE OBSERVATORY</div>
+              <div className="observation-tag">
+                <span className="observation-live-dot" aria-hidden="true" />
+                <span>DEEP SPACE OBSERVATORY</span>
+              </div>
               <div className="observation-target" role="status">{telemetry.name}</div>
-              <div className="observation-tag">SECTOR {telemetry.sector.toLocaleString()} · {telemetry.autoDrift ? 'AUTO DRIFT' : 'MANUAL FLIGHT'}</div>
-              <a className="observation-credit" href={telemetry.sector === 6 ? 'https://esahubble.org/images/heic1914b/' : '/textures/solar/SOURCES.md'} target="_blank" rel="noreferrer">
-                {telemetry.sector === 6 ? 'Image: NASA, ESA, A. Simon (Goddard Space Flight Center), and M.H. Wong (University of California, Berkeley)' : 'Image & observation credits'}
-              </a>
+              <div className="observation-meta-row">
+                <span className="observation-tag">SECTOR {telemetry.sector.toLocaleString()} · {telemetry.autoDrift ? 'AUTO DRIFT' : 'MANUAL FLIGHT'}</span>
+                <span className="observation-meta-sep" aria-hidden="true">/</span>
+                <a className="observation-credit" href={telemetry.sector === 6 ? 'https://esahubble.org/images/heic1914b/' : '/textures/solar/SOURCES.md'} target="_blank" rel="noreferrer">
+                  {telemetry.sector === 6 ? 'Image: NASA, ESA, A. Simon (GSFC), M.H. Wong (UC Berkeley)' : 'Image & observation credits'}
+                </a>
+              </div>
             </div>
             <div className="observation-controls">
               <button
@@ -134,68 +140,109 @@ export function CinematicObservationHUD() {
                 disabled={telemetry.reducedMotion}
                 title={telemetry.reducedMotion ? 'Automatic drift is off for reduced motion' : 'Toggle automatic drift'}
               >
-                {telemetry.reducedMotion ? 'DRIFT OFF' : telemetry.autoDrift ? 'PAUSE DRIFT' : 'START DRIFT'}
+                <span className="observation-btn-dot" data-active={telemetry.autoDrift ? 'true' : 'false'} aria-hidden="true" />
+                <span>{telemetry.reducedMotion ? 'DRIFT OFF' : telemetry.autoDrift ? 'PAUSE DRIFT' : 'START DRIFT'}</span>
               </button>
-              <button type="button" className="observation-exit-btn" onClick={exitMode}>
+              <button type="button" className="observation-exit-btn observation-return-btn" onClick={exitMode}>
                 <span>RETURN TO TEAM</span>
                 <span className="observation-hint-key" aria-hidden="true">ESC</span>
               </button>
             </div>
           </div>
           <div className="observation-hud-bottom">
-            <div className="observation-destinations" aria-label="Journey destinations">
-              <button type="button" className="observation-exit-btn" onClick={() => visit(flightState.sectorIndex - 1)} disabled={telemetry.sector <= 1} aria-label="Previous destination">←</button>
-              <label>
-                <span className="observation-tag">EXPLORE</span>
-                <select aria-label="Solar System destination" value={telemetry.sector <= 10 ? telemetry.sector - 1 : 'beyond'} onChange={(event) => visit(event.target.value === 'beyond' ? 10 : Number(event.target.value))}>
-                  {SOLAR_DESTINATIONS.map((name, index) => <option key={name} value={index}>{name}</option>)}
-                  <option value="beyond">Beyond the Solar System</option>
-                </select>
-              </label>
-              <button type="button" className="observation-exit-btn" onClick={() => visit(flightState.sectorIndex + 1)} aria-label="Next destination">→</button>
+            <div className="observation-dock" role="toolbar" aria-label="Flight and camera controls">
+              <div className="observation-destinations" aria-label="Journey destinations">
+                <button type="button" className="observation-step-btn" onClick={() => visit(flightState.sectorIndex - 1)} disabled={telemetry.sector <= 1} aria-label="Previous destination">←</button>
+                <label className="observation-select-group">
+                  <span className="observation-tag">EXPLORE</span>
+                  <div className="observation-select-wrap">
+                    <select aria-label="Solar System destination" value={telemetry.sector <= 10 ? telemetry.sector - 1 : 'beyond'} onChange={(event) => visit(event.target.value === 'beyond' ? 10 : Number(event.target.value))}>
+                      {SOLAR_DESTINATIONS.map((name, index) => <option key={name} value={index}>{name}</option>)}
+                      <option value="beyond">Beyond the Solar System</option>
+                    </select>
+                  </div>
+                </label>
+                <button type="button" className="observation-step-btn" onClick={() => visit(flightState.sectorIndex + 1)} aria-label="Next destination">→</button>
+              </div>
+
+              {telemetry.sector === 10 && (
+                <>
+                  <span className="observation-dock-divider" aria-hidden="true" />
+                  <label className="observation-solar-view observation-select-group">
+                    <span className="observation-tag">TERRAIN</span>
+                    <div className="observation-select-wrap">
+                      <select aria-label="Pluto and Charon terrain" value={reconstructIce ? 'simulated' : 'observed'} title="Preserves sharp New Horizons imagery. Simulated terrain adds illustrative ice relief where observations are blurry or missing." onChange={(event) => {
+                        const next = event.target.value === 'simulated';
+                        flightState.reconstructIce = next;
+                        setReconstructIce(next);
+                      }}>
+                        <option value="simulated">Maps + simulated detail</option>
+                        <option value="observed">Observed maps only</option>
+                      </select>
+                    </div>
+                  </label>
+                </>
+              )}
+
+              {telemetry.sector === 1 && (
+                <>
+                  <span className="observation-dock-divider" aria-hidden="true" />
+                  <label className="observation-solar-view observation-select-group">
+                    <span className="observation-tag">SUN VIEW</span>
+                    <div className="observation-select-wrap">
+                      <select aria-label="Solar viewing filter" value={solarView} title="NASA/SDO 304 Å historical observations with simulated 3D plasma. Instrument false colour; not a live or naked-eye view." onChange={(event) => {
+                        const next = event.target.value as typeof solarView;
+                        flightState.solarView = next;
+                        setSolarView(next);
+                      }}>
+                        <option value="euv">SDO 304 Å · composite</option>
+                        <option value="white-light">White light</option>
+                      </select>
+                    </div>
+                  </label>
+                </>
+              )}
+
+              <span className="observation-dock-divider" aria-hidden="true" />
+
+              <div className="observation-zoom">
+                <button
+                  type="button"
+                  className="observation-lens-btn"
+                  aria-pressed={closeView}
+                  onClick={() => {
+                    const next = !closeView;
+                    flightState.viewMagnification = next ? telemetry.sector === 1 ? solarView === 'euv' ? 4.5 : 12 : telemetry.sector === 2 ? 2.5 : 1.8 : 1;
+                    flightState.inspectSunspots = next && telemetry.sector === 1;
+                    if (flightState.inspectSunspots) flightState.autoDrift = false;
+                    setMagnification(flightState.viewMagnification);
+                    setCloseView(next);
+                  }}
+                >
+                  {closeView ? 'WIDE VIEW' : telemetry.sector === 1 ? solarView === 'euv' ? 'INSPECT PLASMA' : 'INSPECT SUNSPOTS' : 'CLOSER VIEW'}
+                </button>
+                <label className="observation-range-group">
+                  <span className="observation-zoom-readout">{magnification.toFixed(1)}×</span>
+                  <input
+                    type="range"
+                    min="1"
+                    max="16"
+                    step="0.1"
+                    value={magnification}
+                    aria-label="Magnification"
+                    style={{ '--zoom-fill': `${((magnification - 1) / 15) * 100}%` } as React.CSSProperties}
+                    onChange={(event) => {
+                      const value = Number(event.target.value);
+                      flightState.viewMagnification = value;
+                      if (value === 1) flightState.inspectSunspots = false;
+                      setMagnification(value);
+                      setCloseView(value > 1);
+                    }}
+                  />
+                </label>
+              </div>
             </div>
-            {telemetry.sector === 10 && <label className="observation-solar-view">
-              <span className="observation-tag">TERRAIN</span>
-              <select aria-label="Pluto and Charon terrain" value={reconstructIce ? 'simulated' : 'observed'} title="Preserves sharp New Horizons imagery. Simulated terrain adds illustrative ice relief where observations are blurry or missing." onChange={(event) => {
-                const next = event.target.value === 'simulated';
-                flightState.reconstructIce = next;
-                setReconstructIce(next);
-              }}>
-                <option value="simulated">Maps + simulated detail</option>
-                <option value="observed">Observed maps only</option>
-              </select>
-            </label>}
-            {telemetry.sector === 1 && <label className="observation-solar-view">
-              <span className="observation-tag">SUN VIEW</span>
-              <select aria-label="Solar viewing filter" value={solarView} title="NASA/SDO 304 Å historical observations with simulated 3D plasma. Instrument false colour; not a live or naked-eye view." onChange={(event) => {
-                const next = event.target.value as typeof solarView;
-                flightState.solarView = next;
-                setSolarView(next);
-              }}>
-                <option value="euv">SDO 304 Å · composite</option>
-                <option value="white-light">White light</option>
-              </select>
-            </label>}
-            <div className="observation-zoom">
-            <button type="button" className="observation-exit-btn" aria-pressed={closeView} onClick={() => {
-              const next = !closeView;
-              flightState.viewMagnification = next ? telemetry.sector === 1 ? solarView === 'euv' ? 4.5 : 12 : telemetry.sector === 2 ? 2.5 : 1.8 : 1;
-              flightState.inspectSunspots = next && telemetry.sector === 1;
-              if (flightState.inspectSunspots) flightState.autoDrift = false;
-              setMagnification(flightState.viewMagnification);
-              setCloseView(next);
-            }}>{closeView ? 'WIDE VIEW' : telemetry.sector === 1 ? solarView === 'euv' ? 'INSPECT PLASMA' : 'INSPECT SUNSPOTS' : 'CLOSER VIEW'}</button>
-            <label>
-              <span className="observation-tag">{magnification.toFixed(1)}×</span>
-              <input type="range" min="1" max="16" step="0.1" value={magnification} aria-label="Magnification" onChange={(event) => {
-                const value = Number(event.target.value);
-                flightState.viewMagnification = value;
-                if (value === 1) flightState.inspectSunspots = false;
-                setMagnification(value);
-                setCloseView(value > 1);
-              }} />
-            </label>
-            </div>
+
             <div className="observation-hint-pill">
               <span className="observation-hint-item">Scroll or swipe to travel</span>
               <span className="observation-hint-item">Arrow keys to cruise</span>
