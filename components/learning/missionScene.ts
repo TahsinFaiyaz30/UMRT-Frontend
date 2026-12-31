@@ -211,7 +211,8 @@ export function mountMission(
     if (!width || !height || input.reading || disposed) return;
     const dt = Math.min(0.065, (now - last) / 1000);
     const moving = !motion.matches && !input.paused;
-    const narrow = width <= 800;
+    const compact = width >= 520 && width > height && height <= 590;
+    const narrow = width <= 800 && !compact;
     const changed = view !== input.view || mode !== input.alternate;
     if (initialized && changed) {
       const next = lessons.findIndex(item => item.topic === input.view);
@@ -288,13 +289,15 @@ export function mountMission(
       target.setFromEuler(angles);
       vehicle.quaternion.slerp(target, blend);
       vehicle.position.copy(origin).applyQuaternion(vehicle.quaternion).negate();
-      const span = narrow ? Math.min(width * 1.05, height * 0.446) : Math.min(width * 0.565, height * 1.02);
+      const span = narrow
+        ? Math.min(width * 1.05, height * (height < 700 ? .38 : .446))
+        : Math.min(width * .565, height * (compact ? .67 : 1.02));
       camera.position.z = (90 * height) / (2 * Math.tan(radians(16)) * span * zoom);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      camera.projectionMatrix.elements[8] = narrow ? 0.04 : -0.393;
+      camera.projectionMatrix.elements[8] = narrow ? 0.04 : compact ? -.458 : -.393;
       camera.projectionMatrix.elements[9] =
-        (narrow ? (view === 'overview' ? 0.24 : 0.427) : -0.035) - look * 3.5;
+        (narrow ? (view === 'overview' ? 0.24 : 0.427) : compact ? -.025 : -.035) - look * 3.5;
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
       camera.updateMatrixWorld();
       vehicle.updateMatrixWorld();

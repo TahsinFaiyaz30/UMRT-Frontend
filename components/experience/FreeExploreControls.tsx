@@ -1,10 +1,10 @@
 'use client';
 
 import { OrbitControls } from '@react-three/drei';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import { MOUSE, TOUCH, PerspectiveCamera, MathUtils } from 'three';
+import { MOUSE, TOUCH, PerspectiveCamera } from 'three';
 import { phases } from '@/lib/scrollTimeline';
 
 const PAN_RADIUS = 3.6;
@@ -26,34 +26,11 @@ export function FreeExploreControls({ progressRef }: { progressRef: React.RefObj
   const ref = useRef<OrbitControlsImpl>(null);
   const { gl, camera, size } = useThree();
   const entering = useRef(false);
-  const offset = useRef(-1);
-  useLayoutEffect(
-    () => () => {
-      if (camera instanceof PerspectiveCamera) camera.clearViewOffset();
-      offset.current = -1;
-    },
-    [camera, size.width, size.height],
-  );
-
   useFrame(() => {
     if (!ref.current) return;
     const active = (progressRef.current ?? 0) >= phases[phases.length - 1].start;
     if (camera instanceof PerspectiveCamera) {
       const portrait = size.width / size.height < 0.89;
-      const t = MathUtils.smoothstep(progressRef.current ?? 0, 0.84, 0.92);
-      if (offset.current !== t) {
-        offset.current = t;
-        if (t === 0) camera.clearViewOffset();
-        else
-          camera.setViewOffset(
-            size.width,
-            size.height,
-            portrait ? 0 : -0.103 * size.width * t,
-            portrait ? 0.081 * size.height * t : 0,
-            size.width,
-            size.height,
-          );
-      }
       // Anchor deep links as well as gradual arrivals. The pivot is the
       // physical assembly, with room for the full exploded wheel span.
       if (active && !entering.current) {

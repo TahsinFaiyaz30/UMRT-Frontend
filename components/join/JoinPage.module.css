@@ -706,3 +706,43 @@
     grid-template-columns: 1fr;
   }
 }
+
+.trackButton { min-height: 48px; text-align: left; }
+.trackButtonLeft, .trackName, .fieldGroup, .formPanel, .selectedBanner, .receiptGrid dd { min-width: 0; overflow-wrap: anywhere; }
+.fieldGroup :is(input, textarea, select) { width: 100%; max-width: 100%; font-size: 16px; }
+@media (min-width: 730px) and (max-width: 1024px) {
+  .introGrid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 4vw; }
+  .roverStage { height: min(40vw, 340px); }
+  .heroTitle { font-size: 7.4vw; }
+  .heroLead { font-size: 14px; line-height: 1.55; }
+}
+@media (max-width: 640px) {
+  .hero { padding: max(88px, 11svh) 5.5vw 50px; }
+  .heroTitle { font-size: clamp(44px, 14.5vw, 76px); line-height: .94; }
+  .heroLead { margin-top: 16px; font-size: 14px; line-height: 1.58; }
+  .introGrid { margin-bottom: 28px; gap: 24px; }
+  .roverStage { height: clamp(220px, 67vw, 310px); }
+  .panelHeader, .formBody, .trackList { padding-inline: 14px; }
+  .trackButton { padding: 14px 10px; }
+  .trackButtonLeft { gap: 9px; }
+  .trackDetails { padding-inline: 12px; }
+  .selectedBanner, .receiptActions, .baseRail { flex-wrap: wrap; }
+  .selectedBanner { gap: 5px; }
+  .receiptBtn { min-height: 44px; }
+}
+@media (max-height: 540px) {
+  .hero { padding-top: 86px; }
+  .heroTitle { font-size: min(8vw, 12svh); }
+  .heroLead { font-size: 13px; line-height: 1.45; }
+}
+
+
+.sysCodeBadge { white-space: nowrap; }
+@media (max-width: 440px) {
+  .trackButton { gap: 7px; }
+  .trackButtonLeft { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .trackIndicator { white-space: nowrap; font-size: 10px; }
+  .trackName { font-size: .94rem; }
+  .trackChip { white-space: normal; overflow-wrap: anywhere; }
+  .receiptState { padding-inline: 15px; }
+}

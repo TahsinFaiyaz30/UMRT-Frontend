@@ -12,7 +12,12 @@ import { useExpedition } from '../expedition/Expedition';
 import { createTraverseScene, makeLandscape } from '../expedition/traverseScene';
 import { altitude, groundRig, trackBed } from '../expedition/surface';
 
-export type ModelRigHandle = { group: T.Group | null; setOffsetX: (x: number) => void };
+export type ModelRigHandle = {
+  readonly group: T.Group | null;
+  readonly parts: T.Mesh[] | undefined;
+  readonly poseVersion: number;
+  readonly separation: number;
+};
 type Props = {
   sunlight: RefObject<number>;
   groundRef: RefObject<T.Mesh | null>;
@@ -31,7 +36,7 @@ export const ModelRig = forwardRef<ModelRigHandle, Props>(function ModelRig(
   const { scene, gl, invalidate, camera, size } = useThree();
   const bed = useRef<ReturnType<typeof trackBed> | null>(null);
   const previous = useRef({
-    explode: -1, offset: 0, mode: -1, arm: 0, sampling: false,
+    version: 0, explode: -1, mode: -1, arm: 0, sampling: false,
     position: new T.Vector3(), rotation: new T.Quaternion(),
   });
   const saved = useRef<{ position: T.Vector3; rotation: T.Quaternion; fov: number } | null>(null);
@@ -42,8 +47,14 @@ export const ModelRig = forwardRef<ModelRigHandle, Props>(function ModelRig(
       get group() {
         return group.current;
       },
-      setOffsetX(x) {
-        previous.current.offset = x;
+      get parts() {
+        return rig.current?.parts;
+      },
+      get poseVersion() {
+        return previous.current.version;
+      },
+      get separation() {
+        return previous.current.explode;
       },
     }),
     [],
@@ -88,6 +99,7 @@ export const ModelRig = forwardRef<ModelRigHandle, Props>(function ModelRig(
         const headlights = mountHeadlights(root.getObjectByName('deck')!, name, lite);
         rig.current = { ...vehicle, headlights };
         host.add(root);
+        previous.current.version++;
         host.userData.occludes = vehicle.occludes;
         gl.shadowMap.needsUpdate = true;
         invalidate();
@@ -151,9 +163,7 @@ export const ModelRig = forwardRef<ModelRigHandle, Props>(function ModelRig(
     if (game && !picker && field.current) {
       field.current.frame(dt, vehicle, root, lens);
     } else {
-      const mobile = size.width / size.height < 0.89;
-      const x = picker ? 0 : prev.offset * (mobile ? 0.18 : 1);
-      root.position.set(x, altitude(ground, x, 0), 0);
+      root.position.set(0, altitude(ground, 0, 0), 0);
       root.scale.setScalar(vehicle.spec.scale);
       const angle = picker ? 0.14 : 0;
       vehicle.pose(explode, false);
@@ -163,7 +173,7 @@ export const ModelRig = forwardRef<ModelRigHandle, Props>(function ModelRig(
         const compact = ratio < 1.12;
         const dist = compact ? Math.max(8.4, 7.05 / ratio) : Math.max(8.45, 10.7 / ratio);
         lens.position.set(0.625 * dist, 1.15 + 0.154 * dist, 0.781 * dist);
-        target.current.set(compact ? -0.26 : -1.19, compact ? 1.1 : 0.69, compact ? 0 : 0.83);
+        target.current.set(0, 1.35, 0);
         lens.lookAt(target.current);
         if (lens.fov !== 35) {
           lens.fov = 35;
@@ -186,6 +196,7 @@ export const ModelRig = forwardRef<ModelRigHandle, Props>(function ModelRig(
       prev.position.distanceToSquared(root.position) > 0.000001 ||
       1 - Math.abs(prev.rotation.dot(root.quaternion)) > 0.0000001;
     if (changed) {
+      prev.version++;
       prev.position.copy(root.position);
       prev.rotation.copy(root.quaternion);
       prev.mode = mode;

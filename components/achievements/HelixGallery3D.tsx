@@ -990,6 +990,10 @@ function Overlay({
         })}
       </aside>
 
+      <div className={styles.readout} aria-hidden="true">
+        <strong>{activeItem.title}</strong>
+        <p>{activeItem.description}</p>
+      </div>
       <div className={styles.hudBottom}>
         {activeItem.source ? (
           <a className={styles.sourceLink} href={activeItem.source.href} target="_blank" rel="noreferrer">

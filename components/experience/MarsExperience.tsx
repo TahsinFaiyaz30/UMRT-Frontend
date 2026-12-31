@@ -52,9 +52,9 @@ function createChapterProgress() {
   };
 }
 
-function MissionChapters({ progress }: { progress: ReturnType<typeof createChapterProgress> }) {
+function MissionChapters({ progress, children }: { progress: ReturnType<typeof createChapterProgress>; children: React.ReactNode }) {
   const value = useSyncExternalStore(progress.subscribe, progress.get, progress.get);
-  return <HeroOverlay progress={value} />;
+  return <HeroOverlay progress={value} controls={children} />;
 }
 
 export default function MarsExperience() {
@@ -82,6 +82,7 @@ export default function MarsExperience() {
   // rover canvas is still mounted behind them but has nothing to show, so it
   // stops rendering entirely.
   const [appendixCovering, setAppendixCovering] = useState(false);
+  const [inTour, setInTour] = useState(true);
 
   const dismantleProgressRef = useRef(0);
   const dismantleTimelineRef = useRef(0);
@@ -221,7 +222,12 @@ export default function MarsExperience() {
   }, []);
 
   const syncScrollProgress = useCallback(() => {
-    const progress = clamp(window.scrollY / scrollableDistanceRef.current);
+    // Also catch direct jumps (e.g. End or a footer hash) past the entire
+    // sentinel. An observer on a zero-height marker can miss those.
+    const y = window.scrollY;
+    setInTour(y <= scrollableDistanceRef.current);
+    setAppendixCovering(y >= scrollableDistanceRef.current + window.innerHeight);
+    const progress = clamp(y / scrollableDistanceRef.current);
     progressRef.current = progress;
 
     chapters.set(progress);
@@ -258,10 +264,24 @@ export default function MarsExperience() {
     measureScrollableDistance();
     syncScrollProgress();
     let measureFrame = 0;
+    let width = window.innerWidth;
     const handleResize = () => {
       window.cancelAnimationFrame(measureFrame);
       measureFrame = window.requestAnimationFrame(() => {
+        const previous = scrollableDistanceRef.current;
+        const position = progressRef.current;
+        const reflow = width !== window.innerWidth;
+        width = window.innerWidth;
         measureScrollableDistance();
+        if (reflow && previous !== scrollableDistanceRef.current && position > 0 && position < 1) {
+          const y = Math.round(position * scrollableDistanceRef.current);
+          if (lenisRef.current) {
+            lenisRef.current.resize();
+            lenisRef.current.scrollTo(y, { immediate: true });
+          } else {
+            window.scrollTo(0, y);
+          }
+        }
         syncScrollProgress();
       });
     };
@@ -594,7 +614,7 @@ export default function MarsExperience() {
         {!immersive && <PremiumNavbar />}
         {/* A mission-scoped control: it has nothing to calibrate once the
           reader is past the rover and into the appendix. */}
-        {!immersive && !loaderVisible && !appendixCovering && <SolarCalibrationPanel />}
+        {!immersive && !loaderVisible && inTour && <SolarCalibrationPanel />}
 
         <div className={`mission-canvas ${freeExplore ? 'pointer-events-auto' : 'pointer-events-none'}`}>
           <SceneCanvas
@@ -611,17 +631,17 @@ export default function MarsExperience() {
 
         <ExpeditionUI hidden={loaderVisible || (!immersive && appendixCovering)} />
         <div inert={immersive || undefined} style={immersive ? { visibility: 'hidden' } : undefined}>
-          <MissionChapters progress={chapters} />
+          <MissionChapters progress={chapters}>
+            <TeardownOverlay
+              visible={showDismantleButton && !appendixCovering}
+              playing={manualDismantle}
+              progress={scrubDismantle}
+              onScrub={scrubTeardown}
+              onTrigger={triggerDismantle}
+            />
+          </MissionChapters>
 
-          <TeardownOverlay
-            visible={showDismantleButton && !appendixCovering}
-            playing={manualDismantle}
-            progress={scrubDismantle}
-            onScrub={scrubTeardown}
-            onTrigger={triggerDismantle}
-          />
-
-          <MissionAppendix onVisibilityChange={setAppendixCovering} />
+          <MissionAppendix />
 
           <SiteFooter data-page-footer />
         </div>

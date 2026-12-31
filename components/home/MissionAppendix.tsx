@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
 import { OutreachLog } from './OutreachLog';
 import { PartnerMarks } from './PartnerMarks';
 import { SurfaceRecord } from './SurfaceRecord';
@@ -16,49 +15,13 @@ import styles from './HomeSections.module.css';
  *   1. The `data-mission-end` sentinel at the top. MarsExperience measures the
  *      mission's scroll range up to that marker, so adding sections here does
  *      not stretch the rover timeline across them.
- *   2. An opaque background and a stacking context above the canvas, plus an
- *      IntersectionObserver that reports when the appendix covers the viewport
- *      completely — the caller uses that to stop rendering the rover.
+ *   2. An opaque background above the fixed canvas. MarsExperience uses
+ *      the same measured boundary to suspend drawing once fully covered.
  */
-export function MissionAppendix({
-  onVisibilityChange,
-}: {
-  onVisibilityChange?: (covering: boolean) => void;
-}) {
-  const sentinelRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const sentinel = sentinelRef.current;
-    if (!sentinel || !onVisibilityChange) return undefined;
-
-    /*
-     * Suspending the rover canvas is only safe once it is genuinely invisible.
-     * The canvas has no preserved drawing buffer, so a suspended canvas can
-     * present black the moment the compositor needs it again — if any part of
-     * it were still on screen, that would read as the page flashing black.
-     *
-     * The sentinel is a zero-height marker at the very top of the appendix, so
-     * "scrolled above the viewport" means the opaque appendix now covers every
-     * pixel. `boundingClientRect.top` distinguishes leaving via the top from
-     * leaving via the bottom.
-     */
-    const observer = new IntersectionObserver(
-      ([entry]) => onVisibilityChange(
-        !entry.isIntersecting && entry.boundingClientRect.top <= 0,
-      ),
-      { threshold: 0 },
-    );
-    observer.observe(sentinel);
-    return () => {
-      observer.disconnect();
-      onVisibilityChange(false);
-    };
-  }, [onVisibilityChange]);
-
+export function MissionAppendix() {
   return (
     <>
       <div data-mission-end aria-hidden="true" className={styles.missionEnd} />
-      <div ref={sentinelRef} aria-hidden="true" className={styles.missionEnd} />
       <div className={styles.appendix}>
         <SurfaceRecord />
         <TransmissionFilm />

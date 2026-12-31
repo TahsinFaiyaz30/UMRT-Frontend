@@ -294,5 +294,5 @@ export function articulate(root: T.Group, name: Rover) {
   }
   root.add(contact);
   pose(0, false);
-  return { root, spec, motors, occludes, reach, pose, resetParts, wheels, pinch, gripAxis: axis, fitGrip, contact };
+  return { root, spec, motors, parts: blockers, occludes, reach, pose, resetParts, wheels, pinch, gripAxis: axis, fitGrip, contact };
 }

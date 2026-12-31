@@ -583,3 +583,67 @@
     transition: none !important;
   }
 }
+
+/* Keep the full model, viewing controls and horizontally scrollable fleet in reach. */
+.rail { scroll-padding-inline: 4vw; overscroll-behavior-inline: contain; }
+.rail button { scroll-snap-align: center; }
+.hero { min-height: min(650px, 100svh); }
+@media (max-width: 1050px) {
+  .rail { scroll-snap-type: x proximity; }
+  .rail button { min-width: 114px; padding-inline: 10px; }
+}
+@media (max-width: 850px) and (orientation: portrait) {
+  .series { top: max(75px, 10.2%); }
+  .name { top: max(102px, 14.2%); }
+  .name div { font-size: clamp(13px, 3.5vw, 16px); max-width: 82vw; }
+  .bar { bottom: calc(var(--rail) + 2.8%); }
+}
+@media (max-width: 630px) {
+  .hero { --rail: clamp(49px, 8svh, 67px); }
+  .controls, .inspect { bottom: calc(var(--rail) + clamp(72px, 11svh, 99px)); }
+  .controls button { width: 44px; height: 44px; }
+  .bar a { min-height: 32px; margin-top: 3px; }
+  .bar p { letter-spacing: .05em; }
+  .rail button { min-width: 104px; }
+  .info h2 { font-size: clamp(32px, 9.6vw, 51px); }
+  .page .next { font-size: clamp(32px, 9vw, 52px); }
+}
+@media (min-width: 520px) and (max-height: 590px) and (orientation: landscape) {
+  .hero {
+    --rail: clamp(45px, 12svh, 57px);
+    --edge: max(3.6vw, env(safe-area-inset-left), env(safe-area-inset-right));
+    min-height: 320px;
+  }
+  .hero .tint { background: linear-gradient(90deg, #05060ac9, transparent 61%), linear-gradient(transparent 63%, #060504ce); }
+  .series { top: max(77px, 14%); left: var(--edge); transform: none; font-size: 9px; }
+  .name { top: max(98px, 20%); left: var(--edge); transform: none; text-align: left; }
+  .name p { justify-content: start; font-size: 9px; }
+  .hero:not([data-detail='true']) .name h2 {
+    position: static;
+    clip-path: none;
+    width: auto;
+    height: auto;
+    font-weight: 700;
+    margin-top: 2px;
+    font-size: min(6.1vw, 11svh);
+    letter-spacing: -.045em;
+  }
+  .name div { max-width: 42vw; font-size: clamp(11px, 2.9svh, 14px); text-wrap: pretty; margin-top: 5px; }
+  .controls { inset: auto calc(var(--edge) + 39px) calc(var(--rail) + 7px) auto; gap: 6px; }
+  .controls button { width: 40px; height: 40px; }
+  .inspect {
+    inset: auto auto calc(var(--rail) + 57px) var(--edge);
+    padding: 0 12px;
+    border: 1px solid #fff6;
+    border-radius: 28px;
+    background: #17151abf;
+    font-size: 12px;
+    height: 38px;
+  }
+  .bar { bottom: calc(var(--rail) + 8px); align-items: center; }
+  .bar p, .drag span, .drag svg:first-child { display: none; }
+  .bar a { font-size: 15px; min-height: 38px; gap: 8px; margin: 0; }
+  .hero .drag svg:last-child { width: 32px; height: 32px; padding: 5px; border: none; }
+  .rail { inset-inline: 0; }
+  .rail button { min-width: 104px; font-size: 12px; }
+}

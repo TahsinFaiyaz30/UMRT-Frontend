@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useContentRecords, resolveMediaRef, type LearningRecord } from '@/lib/content';
 import { MediaImage } from '@/components/media/MediaImage';
 import { headline, isLibrary, lessons, locations, type View } from './lessons';
@@ -149,10 +149,13 @@ export function LearningHub() {
   const still = view.toLowerCase();
   const lookingDown = view === 'Imaging' && alternate;
 
-  function setView(next: View) {
+  const setView = useCallback((next: View) => {
+    // A tap on the navigation at the foot of a long phone lesson should
+    // open the next lesson at its heading, even if its height differs.
+    if (next !== view && window.scrollY > 0) window.scrollTo(0, 0);
     switchView(next);
     setAlternate(false);
-  }
+  }, [view]);
 
   useEffect(() => {
     let active = true;
@@ -198,7 +201,7 @@ export function LearningHub() {
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [view, library, reader]);
+  }, [view, library, reader, setView]);
 
   return (
     <main

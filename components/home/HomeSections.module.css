@@ -833,3 +833,25 @@
     animation: none;
   }
 }
+
+.header > *, .eventBody > *, .filmFoot > *, .partnerShell > *, .partnerRow > * { min-width: 0; }
+.heading { line-height: .96; text-wrap: balance; }
+.lede, .eventCopy p { font-size: clamp(13px, 1vw, 16px); color: #f2efe8cf; }
+.kicker, .specs dt, .specs dd, .partnersKicker { font-size: clamp(9px, .75vw, 12px); }
+.specs dt, .partnersKicker { color: #f2efe8a8; }
+.railControls button { width: 44px; height: 44px; }
+@media (max-width: 620px) {
+  .section { padding-block: clamp(58px, 9svh, 92px); }
+  .inner { width: 89%; }
+  .heading { font-size: clamp(31px, 9.7vw, 54px); }
+  .header { gap: 22px; margin-bottom: 28px; }
+  .kicker { gap: 8px; letter-spacing: .1em; margin-bottom: 15px; }
+  .frame { flex-basis: min(91%, 360px); }
+  .eventThumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .eventName { font-size: 22px; }
+  .partnerShell { padding: 16px; }
+  .partnersKicker { white-space: normal; }
+  .partnerRow strong { font-size: 14px; }
+  .partnerRow em { letter-spacing: .08em; font-size: 9px; }
+  .railControls { gap: 9px; margin-top: 16px; }
+}

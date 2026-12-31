@@ -465,7 +465,7 @@ export function mountDesk(el: HTMLSpanElement, initial: SubmissionRecord, ready:
       h = reader.layer.clientHeight || innerHeight;
       cx += slot.left;
       cy += slot.top;
-      const spread = w >= 770 && w / h >= 1.08 && h >= 500;
+      const spread = w >= 740 && w / h >= 1.08;
       const head = h < 500 ? 50 : 72;
       scale = Math.max(
         1,

@@ -114,12 +114,14 @@ function Selector() {
         <h1>{name}</h1>
         <p>{facts[index]}</p>
       </section>
-      {loaded !== name && (
-        <div className={s.poster}>
-          <Poster name={name} />
-          <small>Preparing 3D view</small>
-        </div>
-      )}
+      <div className={s.preview} data-rover-frame="picker">
+        {loaded !== name && (
+          <div className={s.poster}>
+            <Poster name={name} />
+            <small>Preparing 3D view</small>
+          </div>
+        )}
+      </div>
       <footer>
         <div className={s.legend}>
           <h2>Choose your rover</h2>

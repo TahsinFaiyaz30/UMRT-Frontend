@@ -339,7 +339,7 @@ export function CertificateValidator() {
                       setQuery(event.target.value);
                       if (result) setResult(null);
                     }}
-                    placeholder="UMRT-CERT-2025-001 or Arafat Rahman"
+                    placeholder="ID or full name"
                     aria-describedby="certificate-query-hint"
                     aria-invalid={responseState === 'error'}
                     autoComplete="off"

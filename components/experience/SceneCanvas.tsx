@@ -15,6 +15,7 @@ import { sampleSurfaceCost, surfaceBudget } from '@/lib/surfaceBudget';
 import { AsyncShaderWarmup } from '@/components/performance/AsyncShaderWarmup';
 import { useResponsiveDpr } from '@/components/performance/useResponsiveDpr';
 import { HeroScene } from './HeroScene';
+import { RoverFraming } from './RoverFraming';
 import { ScrollDirector } from './ScrollDirector';
 import { FreeExploreControls } from './FreeExploreControls';
 import type { ModelRigHandle } from './ModelRig';
@@ -55,7 +56,7 @@ export function SceneCanvas({
   onReady?: () => void;
 }) {
   const quality = useMemo<Quality>(() => detectQuality(), []);
-  const { landing } = useRouteFlight();
+  const { landing, visible: inFlight } = useRouteFlight();
   const { picker, game, journal } = useExpedition();
   const cameraGroupRef = useRef<Group | null>(null);
   const rigRef = useRef<ModelRigHandle | null>(null);
@@ -147,10 +148,10 @@ export function SceneCanvas({
         <ScrollDirector
           progressRef={progressRef}
           pointerRef={pointerRef}
-          rigRef={rigRef}
           cameraGroupRef={cameraGroupRef}
           reduceMotion={prefersReduced}
         />
+        {!inFlight && <RoverFraming rigRef={rigRef} />}
         {!picker && !game && <FreeExploreControls progressRef={progressRef} />}
         <SceneReadySignal shaderReadyRef={shaderReadyRef} onReady={onReady} />
       </Suspense>

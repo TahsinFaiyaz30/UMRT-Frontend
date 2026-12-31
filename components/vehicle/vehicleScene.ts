@@ -152,7 +152,7 @@ function makeRange(onLoad: () => void, onError: () => void) {
     `,
       );
   };
-  function paint(width: number, height: number, name: string, font: string) {
+  function paint(width: number, height: number, name: string, font: string, cssHeight: number) {
     if (width !== paper.width || height !== paper.height) print.dispose();
     pixels.set(width, height);
     paper.width = width;
@@ -162,7 +162,8 @@ function makeRange(onLoad: () => void, onError: () => void) {
     ctx.font = '700 100px ' + font;
     const size = Math.min(height * 0.248, (width * 0.9 * 100) / Math.max(1, ctx.measureText(name).width));
     ctx.font = '700 ' + size + 'px ' + font;
-    ctx.fillText(name, width / 2, height * (width / height < 1.08 ? 0.274 : 0.24) + size * 0.35);
+    const center = width / height < 1.08 ? 0.264 : 0.234;
+    ctx.fillText(name, width / 2, Math.max(height * center + size * .35, 106 * height / cssHeight + size * .78));
     print.needsUpdate = true;
   }
   return { range, paint, map, print };
@@ -304,7 +305,7 @@ export function mountStage(
       } else failed();
     }
     if (sky && (!last || input.name !== last.name || input.focus !== last.focus))
-      sky.paint(canvas.width, canvas.height, input.focus ? '' : input.name, font);
+      paintBackdrop(input);
     if (
       studio &&
       (!last ||
@@ -330,6 +331,14 @@ export function mountStage(
     last = input;
     invalidate();
   }
+  // Mirrors the side-by-side Projects layout on low landscape screens.
+  function sideBySide() {
+    return !studio && width >= 520 && height <= 590 && width > height;
+  }
+  function paintBackdrop(input: StageInput = last ?? initial) {
+    const title = input.focus || sideBySide() ? '' : input.name;
+    sky?.paint(canvas.width, canvas.height, title, font, height);
+  }
   function resize() {
     width = Math.max(host.clientWidth, 1);
     height = Math.max(host.clientHeight, 1);
@@ -337,7 +346,7 @@ export function mountStage(
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    sky?.paint(canvas.width, canvas.height, last?.focus ? '' : (last?.name ?? initial.name), font);
+    paintBackdrop();
     invalidate();
   }
   function invalidate() {
@@ -360,15 +369,17 @@ export function mountStage(
     aim.yaw += (goal.yaw - aim.yaw) * k;
     aim.pitch += (goal.pitch - aim.pitch) * k;
     aim.span += (goal.span - aim.span) * k;
-    const span = aim.span * Math.max(1, (studio ? 1.16 : 0.96) / camera.aspect);
+    const compact = sideBySide();
+    const margin = compact ? 1.22 : !studio && height < 700 ? 1.12 : 1;
+    const span = aim.span * Math.max(margin, (studio ? 1.16 : 0.96) / camera.aspect);
     const radius = span / (2 * Math.tan(T.MathUtils.degToRad(camera.fov * 0.5)));
     camera.position.setFromSphericalCoords(radius, Math.PI / 2 - aim.pitch, aim.yaw).add(aim.target);
     camera.lookAt(aim.target);
     camera.setViewOffset(
       width,
       height,
-      0,
-      studio ? 0 : -height * (width < 720 ? 0.01 : 0.012),
+      compact ? -width * (last?.focus ? .208 : .13) : 0,
+      studio ? 0 : compact ? -height * .02 : -height * .015,
       width,
       height,
     );

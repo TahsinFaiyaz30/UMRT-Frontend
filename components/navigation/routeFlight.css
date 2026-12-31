@@ -38,3 +38,15 @@
 .route-flight-enter:focus-visible { outline: 2px solid #d8ff4f; outline-offset: 5px; }
 @media (max-width: 640px) { .route-flight-top { inset: 24px 20px auto; font-size: 8px; } .route-flight-status { left: 20px; bottom: 106px; } .route-flight-enter { right: 20px; bottom: 40px; } .route-flight-caption { left: 20px; bottom: 18px; font-size: 8px; } }
 @media (prefers-reduced-motion: reduce) { .route-flight, .route-flight[data-destination='mars'] { transition-duration: 120ms; } .route-flight-handoff { transition:none; } .flight-first-light { animation:none; } }
+
+.route-flight-enter { min-height: 44px; }
+.route-flight-status, .route-flight-caption { max-width: calc(100% - 40px); }
+@media (max-height: 500px) and (orientation: landscape) {
+  .route-flight-top { inset: 15px max(22px, env(safe-area-inset-left)) auto; }
+  .route-flight-status { left: max(22px, env(safe-area-inset-left)); bottom: 42px; max-width: 56vw; }
+  .route-flight-status p { font-size: 10px; margin-top: 4px; }
+  .route-flight-caption { left: max(22px, env(safe-area-inset-left)); bottom: 16px; max-width: 62vw; }
+  .route-flight-enter { bottom: 16px; right: max(22px, env(safe-area-inset-right)); }
+  .route-flight > [data-sound] { top: 34px; }
+  .route-flight .flight-listen { top: 78px; }
+}

@@ -370,7 +370,7 @@ export function JoinExperience() {
                         type="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="student@bscse.uiu.ac.bd"
+                        placeholder="you@example.com"
                         required
                       />
                     </div>
@@ -423,7 +423,7 @@ export function JoinExperience() {
                         type="text"
                         value={skills}
                         onChange={(e) => setSkills(e.target.value)}
-                        placeholder="SolidWorks, ROS 2, PCB, or github.com/..."
+                        placeholder="Skills or portfolio URL"
                       />
                     </div>
                   </div>

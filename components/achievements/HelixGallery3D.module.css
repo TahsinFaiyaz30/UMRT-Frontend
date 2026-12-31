@@ -795,3 +795,35 @@
     backdrop-filter: none;
   }
 }
+
+/* Keep the record legible when perspective makes type on the plate tiny. */
+.readout { display: none; }
+@media (max-width: 700px) and (min-height: 540px) and (orientation: portrait) {
+  .readout {
+    display: block;
+    position: absolute;
+    inset: auto 6vw max(58px, 9svh);
+    font: 500 clamp(13px, 3.45vw, 17px)/1.35 var(--font-display), sans-serif;
+    color: #f6f3eb;
+    text-shadow: 0 2px 7px #000;
+    padding: 9px 11px;
+    border-left: 2px solid #d8ff4f;
+    background: linear-gradient(90deg, #080706e3, #08070687);
+  }
+  .readout strong { font-size: 1.1em; }
+  .readout p { margin-top: 3px; text-wrap: pretty; }
+  .hudIdentity strong { display: none; }
+  .hudBottom { flex-wrap: wrap; gap: 8px; color: #f2efe8cf; }
+  .hudBottom .scrollCue { display: none; }
+  .hudBottom .sourceLink { font-size: 10px; }
+  .hud { padding-inline: 6vw; }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .hud { padding: 78px 3vw 12px; }
+  .hudRail, .scrollCue, .hudIdentity span { display: none; }
+  .hudIdentity strong { max-width: 21vw; font-size: 12px; }
+  .hudProgress { width: 22vw; }
+  .hudBottom { font-size: 9px; color: #f2efe8c9; }
+  .hudTop, .hudBottom { gap: 8px; }
+  .hudBottom .sourceLink { font-size: 10px; }
+}

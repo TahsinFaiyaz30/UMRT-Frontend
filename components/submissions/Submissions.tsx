@@ -169,7 +169,7 @@ function Report({
       <div className={styles.layer} ref={layer} aria-hidden="true" />
       <div className={styles.reportBar}>
         <span>
-          {item.competition} &nbsp; / &nbsp; {item.year} &nbsp; / &nbsp; {item.gate}
+          {item.competition} / {item.year} / {item.gate}
         </span>
         <SoundSwitch />
         <button onClick={() => window.print()} aria-label="Print summary">

@@ -1,0 +1,268 @@
+/* One viewport stays pinned for the tour. Only the reading pane changes.
+   The second cell gives the camera a real, unoccupied rectangle to frame. */
+.mission-overlay {
+  height: 1320svh;
+  overflow-anchor: none;
+}
+
+.mission-stage {
+  --gutter: clamp(24px, 5.5vw, 166px);
+  --rhythm: clamp(14px, min(3.4dvh, 2.1vw), 48px);
+  isolation: isolate;
+  position: sticky;
+  top: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 39vw) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  column-gap: 2vw;
+  height: 100dvh;
+  padding: max(86px, 10dvh) max(70px, var(--gutter)) max(12px, 2dvh, env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
+  color: #fffaf0;
+}
+
+.mission-stage .mission-atmosphere {
+  background:
+    linear-gradient(90deg, #0e0805a6, #12070350 33%, transparent 60%),
+    linear-gradient(180deg, #09060491, transparent 30%, transparent 61%, #0b0504c9);
+}
+
+.mission-window {
+  grid-column: 2;
+  grid-row: 1;
+  margin: min(4dvh, 2vw) 0;
+  min-height: 0;
+}
+
+.mission-stage section:not([hidden]) {
+  grid-area: 1 / 1;
+  align-self: center;
+  min-width: 0;
+}
+
+.mission-head, .mission-detail {
+  transform: translateY(calc(12px * var(--entrance)));
+}
+
+.mission-kicker,
+.mission-progress-meta,
+.mission-stat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 600 clamp(10px, .78vw, 14px)/1.35 var(--font-body), monospace;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  color: var(--signal);
+}
+
+.mission-kicker { margin: 0 0 min(2.7dvh, 1.7vw); }
+.mission-kicker .signal-dot { flex-shrink: 0; }
+
+.mission-title {
+  margin: 0 0 0 -.045em;
+  font: 700 min(6.85vw, 12.6dvh)/.93 var(--font-display), sans-serif;
+  letter-spacing: -.069em;
+  text-shadow: 0 6px 35px #11060140;
+}
+
+.mission-title span {
+  display: block;
+  white-space: nowrap;
+}
+
+.mission-title span:last-child {
+  font-size: .735em;
+  margin-top: .09em;
+  letter-spacing: -.055em;
+  color: #ff713f;
+}
+
+.mission-hero .mission-title { font-size: min(7.88vw, 13.2dvh); }
+.mission-hero .mission-title span:last-child { font-size: .566em; }
+
+.mission-detail {
+  margin-top: var(--rhythm);
+  display: grid;
+  gap: var(--rhythm);
+  justify-items: start;
+  font: 500 clamp(15px, 1.23vw, 25px)/1.48 var(--font-display), sans-serif;
+  letter-spacing: -.01em;
+}
+
+.mission-detail > p {
+  color: #fff8eeed;
+  text-wrap: pretty;
+  max-width: 39ch;
+  text-shadow: 0 1px 6px #1c0c07;
+}
+
+.mission-scroll-cue, .mission-exit-lab {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5em;
+  font-size: clamp(14px, 1.1vw, 20px);
+  font-weight: 650;
+  color: #161910;
+  background: var(--signal);
+  border-radius: 100px;
+  padding: 0 1.4em;
+  min-height: max(44px, 3.35em);
+  transition: background .2s;
+}
+
+.mission-scroll-cue svg { width: 1.25em; transition: transform .2s; }
+.mission-scroll-cue:hover { background: var(--paper); }
+.mission-scroll-cue:hover svg { transform: translateY(3px); }
+.mission-scroll-cue:focus-visible, .mission-progress a:focus-visible, .mission-exit-lab:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 4px;
+}
+
+.mission-stat {
+  color: var(--paper);
+  letter-spacing: .1em;
+}
+
+.mission-stat strong {
+  color: var(--signal);
+  font: 650 clamp(24px, 2.4vw, 42px)/1 var(--font-display);
+  letter-spacing: -.045em;
+}
+
+.mission-progress {
+  grid-area: 2 / 2;
+  justify-self: end;
+  width: min(100%, clamp(320px, 31vw, 630px));
+}
+
+.mission-progress-meta { font-size: clamp(10px, .72vw, 14px); }
+.mission-progress-meta span:nth-child(2) {
+  flex: 1;
+  color: var(--paper);
+  letter-spacing: .1em;
+  border-left: 1px solid #fff5;
+  padding-left: 12px;
+}
+.mission-progress-meta span:last-child { color: #fffbefcf; letter-spacing: .07em; }
+.mission-progress-track { display: flex; }
+.mission-progress-track a {
+  pointer-events: auto;
+  flex: 1;
+  display: grid;
+  align-items: center;
+  height: 32px;
+  padding-right: 4px;
+}
+.mission-progress-track a::before { content: ''; height: 2px; background: #fffcf659; }
+.mission-progress-track a[data-complete]::before { background: #fffdefbd; }
+.mission-progress-track a[aria-current]::before,
+.mission-progress-track a:hover::before { background: var(--signal); }
+
+.mission-stage[data-lab] .mission-title { font-size: min(6.1vw, 9dvh); }
+.mission-stage[data-lab] .mission-title span:last-child { color: var(--signal); }
+.mission-stage[data-lab] .mission-detail {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  max-width: 430px;
+  font-size: 14px;
+}
+.mission-stage .teardown-console { grid-column: 1 / -1; }
+.mission-control-legend .touch-legend { display: none; }
+.mission-exit-lab {
+  padding: 0;
+  background: none;
+  color: var(--signal);
+  font-size: 14px;
+}
+@media (pointer: coarse) {
+  .mission-control-legend .touch-legend { display: inline; }
+  .mission-control-legend .pointer-legend { display: none; }
+}
+
+/* Keep the driving rail outside the stage even on low, wide screens. */
+@media (max-height: 620px) and (min-aspect-ratio: 11/10) {
+  .mission-stage {
+    --rhythm: 2.9dvh;
+    grid-template-columns: minmax(0, 41vw) minmax(0, 1fr);
+    padding-top: 68px;
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  .mission-stage section:not([hidden]) { grid-row: 1 / -1; }
+  .mission-title, .mission-hero .mission-title { font-size: min(8vw, 11.8dvh); }
+  .mission-kicker { margin-bottom: 2dvh; font-size: 9px; letter-spacing: .11em; }
+  .mission-detail { font-size: clamp(12px, 3.3dvh, 15px); line-height: 1.35; }
+  .mission-window { margin: 1dvh 0; }
+  .mission-progress-meta { gap: 7px; font-size: 9px; }
+  .mission-scroll-cue { min-height: 39px; font-size: 13px; }
+  .mission-stage[data-lab] .mission-title { display: none; }
+  .mission-stage[data-lab] .mission-detail { margin: 0; font-size: 12px; }
+}
+
+@media (max-aspect-ratio: 11/10) {
+  .mission-stage {
+    --gutter: max(5.5vw, env(safe-area-inset-left));
+    --rhythm: clamp(12px, 2.3dvh, 27px);
+    padding: max(84px, 10.8dvh) var(--gutter) max(5px, env(safe-area-inset-bottom));
+    grid-template-columns: 100%;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    gap: 0;
+  }
+  .mission-stage .mission-atmosphere {
+    background: linear-gradient(180deg, #080604b8, #1107035c 24%, transparent 45%, transparent 57%, #0d0704bc 77%, #060403e8);
+  }
+  .mission-stage section:not([hidden]) { display: contents; }
+  .mission-stage section:not([hidden]) > * { opacity: inherit; }
+  .mission-head { grid-row: 1; }
+  .mission-kicker { margin-bottom: 1.6dvh; font-size: clamp(9px, 1.6vw, 14px); }
+  .mission-title, .mission-hero .mission-title { font-size: min(15.4vw, 8.6dvh); }
+  .mission-window {
+    grid-area: 2 / 1;
+    margin: 1.8dvh max(0px, 56px - var(--gutter)) 2.2dvh 0;
+  }
+  .mission-detail {
+    grid-row: 3;
+    margin: 0 0 3dvh;
+    font-size: clamp(14px, min(3.95vw, 2.1dvh), 23px);
+    line-height: 1.4;
+  }
+  .mission-detail > p { max-width: 50ch; }
+  .mission-progress { grid-area: 4 / 1; width: 100%; }
+  .mission-progress-meta { font-size: clamp(9px, 1.65vw, 13px); gap: 9px; }
+  .mission-stage[data-lab] .mission-title { font-size: min(13vw, 6.8dvh); }
+  .mission-stage[data-lab] .mission-detail { margin: 0 auto 2dvh; width: 100%; }
+  .mission-control-legend { font-size: 13px; }
+}
+
+@media (max-aspect-ratio: 11/10) and (min-width: 600px) {
+  .mission-detail { grid-template-columns: 1fr auto; align-items: center; }
+  .mission-stat { flex-direction: column; }
+  .mission-stage[data-lab] .mission-detail { max-width: 560px; }
+  .mission-stage .teardown-console { width: 100%; }
+}
+
+@media (max-aspect-ratio: 11/10) and (max-height: 700px) {
+  .mission-stage { padding-top: 76px; }
+  .mission-title, .mission-hero .mission-title { font-size: min(14vw, 7.6dvh); }
+  .mission-detail { margin-bottom: 1.9dvh; font-size: 13px; gap: 10px; }
+  .mission-scroll-cue { font-size: 13px; min-height: 40px; }
+  .mission-stage[data-lab] .mission-title { display: none; }
+}
+
+@media (max-height: 530px), (max-width: 420px) {
+  .mission-stage .teardown-console-panel { padding: 10px; }
+  .mission-stage .teardown-console-actions > span,
+  .mission-stage .teardown-console-copy small { display: none; }
+  .mission-stage .teardown-console-actions button { width: 100%; }
+  .mission-stage .teardown-console-copy strong { font-size: 13px; }
+  .mission-stage .teardown-presets button { font-size: 9px; letter-spacing: .04em; }
+  .mission-stage .teardown-console-actions { margin-top: 5px; }
+}
+
+@media (max-height: 370px) and (min-aspect-ratio: 11/10) {
+  .mission-stage[data-lab] .mission-kicker, .mission-hero .mission-kicker { display: none; }
+  .mission-stage[data-lab] .mission-detail { gap: 4px; }
+  .mission-stage .teardown-console-heading { display: none; }
+  .mission-stat { display: none; }
+}

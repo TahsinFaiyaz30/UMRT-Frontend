@@ -5,8 +5,7 @@ import { useMemo } from 'react';
 import type { Group, PerspectiveCamera } from 'three';
 import * as THREE from 'three';
 import { useExpedition } from '../expedition/Expedition';
-import { clamp, modelOffsetXAt, phases } from '@/lib/scrollTimeline';
-import type { ModelRigHandle } from './ModelRig';
+import { clamp, phases } from '@/lib/scrollTimeline';
 
 type CameraKeyframe = {
   at: number;
@@ -22,7 +21,7 @@ type CameraPathSample = {
 };
 
 const CAMERA_PATH: CameraKeyframe[] = [
-  { at: 0.0, position: [6.65, 1.98, 8.55], target: [0.16, 0.87, 0], fov: 32 },
+  { at: 0.0, position: [5.25, 2.75, 9.4], target: [0, 1.38, 0], fov: 32 },
   { at: 0.12, position: [3.15, 2.25, 5.65], target: [0.35, 1.02, 0], fov: 32 },
   { at: 0.25, position: [-4.05, 2.35, 5.5], target: [0, 1.0, 0], fov: 35 },
   { at: 0.38, position: [0.35, 2.65, 4.55], target: [-0.28, 1.1, 0], fov: 31 },
@@ -54,13 +53,11 @@ function samplePath(progress: number, result: CameraPathSample) {
 export function ScrollDirector({
   progressRef,
   pointerRef,
-  rigRef,
   cameraGroupRef,
   reduceMotion,
 }: {
   progressRef: React.RefObject<number>;
   pointerRef: React.RefObject<{ x: number; y: number }>;
-  rigRef: React.RefObject<ModelRigHandle | null>;
   cameraGroupRef?: React.RefObject<Group | null>;
   reduceMotion?: boolean;
 }) {
@@ -82,8 +79,6 @@ export function ScrollDirector({
   useFrame((_, delta) => {
     if (game || picker || scene.userData.arrivalActive) return;
     const progress = clamp(progressRef.current ?? 0);
-    // Commit the horizontal target before ModelRig solves the wheel pose.
-    rigRef.current?.setOffsetX(modelOffsetXAt(progress));
     if (progress >= phases[phases.length - 1].start) {
       scene.userData.freeExploreActive = true;
       return;
@@ -105,7 +100,6 @@ export function ScrollDirector({
         .sub(desiredTarget)
         .multiplyScalar(Math.max(1.22, (0.76 * size.height) / size.width));
       desiredPosition.copy(desiredTarget).add(mobileDistance);
-      desiredTarget.y += progress < 0.12 ? 1.22 : 0.06;
     }
 
     if (!reduceMotion) {

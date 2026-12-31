@@ -621,3 +621,41 @@
     padding-block: 36px 56px;
   }
 }
+
+/* Leave the logo editor next to its preview and clear of the rover. */
+.decal, .decal > div, .decal input { min-width: 0; }
+.camera { max-width: 100%; }
+@media (max-width: 900px) {
+  .camera button, .decal button { min-height: 42px; }
+  .camera button[aria-label] { width: 42px; flex-shrink: 0; }
+  .decal input[type='text'] { font-size: 16px; }
+  .viewer .tools { inset-inline: 5%; }
+  .viewer .scene { bottom: 130px; }
+  .viewer[data-focus='true'] .scene { inset: 76px 5% 159px; }
+}
+@media (max-width: 380px) {
+  .camera { gap: 5px; }
+  .camera button, .decal button { padding-inline: 8px; gap: 4px; }
+  .decal > div { gap: 4px; }
+  .choices button { flex-wrap: wrap; }
+}
+@media (max-height: 620px) and (min-width: 520px) and (orientation: landscape) {
+  .studio { display: block; }
+  .page { --header: 64px; }
+  .viewer {
+    top: auto;
+    position: relative;
+    height: calc(100svh - var(--header));
+    min-height: 252px;
+  }
+  .meta { inset: 16px 4% auto; align-items: flex-start; }
+  .meta div { flex-direction: column; gap: 3px; }
+  .meta div span { font-size: 20px; }
+  .meta .zone { font-size: 10px; }
+  .viewer .scene, .viewer[data-focus='true'] .scene { inset: 5% 47% 1% 1%; }
+  .viewer .tools { inset: auto 4% 10% 51%; }
+  .camera { flex-wrap: wrap; justify-content: center; gap: 6px; bottom: calc(100% + 10px); }
+  .camera button { font-size: 12px; padding-inline: 10px; }
+  .decal label { display: none; }
+  .paper { padding: 34px var(--edge); }
+}

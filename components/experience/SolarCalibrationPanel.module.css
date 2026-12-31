@@ -732,3 +732,32 @@
 @media(max-height:460px){.tabs button{gap:4px}.tabs .toggleLabel{font-size:8px}}
 
 .tabs .toggleLabel{color:inherit}
+
+.root { top: calc(50% + 26px); }
+.root .panel { max-height: min(760px, calc(100dvh - 110px)); }
+.tabs .toggle, .tabs .fleet, .tabs .drive { height: min(112px, 17dvh); }
+@media (max-aspect-ratio: 11/10), (max-height: 540px) {
+  .tabs .toggle, .tabs .fleet, .tabs .drive {
+    height: clamp(56px, 10.6dvh, 98px);
+    gap: 6px;
+  }
+  .tabs .toggleLabel { font-size: 9px; letter-spacing: .14em; }
+  .tabs .toggleGlyph { width: 18px; height: 18px; }
+}
+@media (max-height: 675px) {
+  .tabs .toggle, .tabs .fleet, .tabs .drive { height: min(17dvh, 84px); gap: 4px; }
+  .tabs .toggleLabel { font-size: 8px; }
+}
+@media (max-height: 430px) {
+  .tabs .toggleLabel { writing-mode: horizontal-tb; transform: none; letter-spacing: .05em; }
+  .root .panel { max-height: calc(100dvh - 86px); }
+}
+
+
+@media (max-aspect-ratio: 11/10) and (max-height: 700px) {
+  .root { top: 50%; }
+  :global(.mission-experience:has(.mission-stage[data-lab])) .root[data-open='false'] { top: 36%; }
+  .root[data-open='true'] { top: calc(50% + 32px); }
+  .tabs .toggle, .tabs .drive, .tabs .fleet { height: clamp(44px, 10.2dvh, 70px); }
+  .tabs .toggleLabel { writing-mode: horizontal-tb; transform: none; letter-spacing: .05em; }
+}

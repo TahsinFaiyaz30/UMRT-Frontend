@@ -386,3 +386,18 @@
     animation: none;
   }
 }
+
+.nav .row {
+  padding-inline: max(var(--edge), env(safe-area-inset-left)) max(var(--edge), env(safe-area-inset-right));
+}
+@media (max-width: 980px) {
+  .nav .menu { min-height: 44px; min-width: 44px; }
+  .nav .links { scroll-padding-block: 16px; }
+  .inside section, .inside section a, .inside section a > * { min-width: 0; overflow-wrap: anywhere; }
+}
+@media (max-height: 490px) and (max-width: 980px) {
+  .nav[data-open='true'] .links { padding-top: 0; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  .nav .category > button, .nav .links > a { min-height: 46px; font-size: 17px; }
+  .inside { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-block: 12px; }
+  .inside small { display: none; }
+}
