@@ -8,13 +8,13 @@ import {
   type FormEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { audible } from '@/lib/sound';
 import { useContentRecords } from '@/lib/content';
 import { JoinModelViewer } from './JoinModelViewer';
 import styles from './JoinPage.module.css';
 
-interface SubmittedReceipt {
-  referenceId: string;
-  timestamp: string;
+interface ApplicationDraft {
+  text: string;
   fullName: string;
   studentId: string;
   email: string;
@@ -45,9 +45,8 @@ export function JoinExperience() {
   const [skills, setSkills] = useState('');
   const [missionStatement, setMissionStatement] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [receipt, setReceipt] = useState<SubmittedReceipt | null>(null);
-  const [copiedRef, setCopiedRef] = useState(false);
+  const [receipt, setReceipt] = useState<ApplicationDraft | null>(null);
+  const [copyState, setCopyState] = useState<'idle'|'copied'|'manual'>('idle');
 
   const activeDivision = useMemo(
     () => divisions.find((d) => d.id === selectedDivisionId) ?? divisions[0],
@@ -102,31 +101,37 @@ export function JoinExperience() {
       return;
     }
 
-    setSubmitting(true);
-    window.setTimeout(() => {
-      const codeSuffix = String(Math.floor(1000 + Math.random() * 9000));
-      const nowIso = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
-
-      setReceipt({
-        referenceId: `UMRT-ENR-2026-${codeSuffix}`,
-        timestamp: nowIso,
-        fullName: fullName.trim(),
-        studentId: studentId.trim(),
-        email: email.trim(),
-        department,
-        trimester,
-        primaryDivisionName: activeDivision?.name ?? 'Mechanical',
-        primarySysCode: activeDivision?.sysCode ?? 'SYS-01',
-      });
-      setSubmitting(false);
-    }, 450);
+    if (!activeDivision) {
+      setFormError('Please wait for the team list to load.');
+      return;
+    }
+    const text = [
+      fullName.trim(), studentId.trim(), email.trim(), department, trimester,
+      activeDivision.name, skills.trim(), missionStatement.trim(),
+    ].filter(Boolean).join('\n');
+    setCopyState('idle');
+    audible()?.play('press', 'switch', 0.13, 0.12, 1, 5400, 0.16);
+    setReceipt({
+      text,
+      fullName: fullName.trim(),
+      studentId: studentId.trim(),
+      email: email.trim(),
+      department,
+      trimester,
+      primaryDivisionName: activeDivision.name,
+      primarySysCode: activeDivision.sysCode,
+    });
   };
 
-  const handleCopyReference = () => {
+  const copyDraft = async () => {
     if (!receipt) return;
-    navigator.clipboard?.writeText(receipt.referenceId).catch(() => {});
-    setCopiedRef(true);
-    window.setTimeout(() => setCopiedRef(false), 2000);
+    try {
+      await navigator.clipboard.writeText(receipt.text);
+      audible()?.play('press', 'release', 0.1, 0, 0.97, 7100, 0.16);
+      setCopyState('copied');
+    } catch {
+      setCopyState('manual');
+    }
   };
 
   return (
@@ -150,7 +155,7 @@ export function JoinExperience() {
             <div>
               <p className={styles.kicker}>
                 <i aria-hidden="true" />
-                UMRT / Crew Enlistment / Cycle 2026
+                UMRT / Student recruitment
               </p>
               <h1 id="join-hero-title" className={styles.heroTitle}>
                 Build beyond
@@ -163,12 +168,12 @@ export function JoinExperience() {
               </p>
               <div className={styles.heroActions}>
                 <button type="button" className={styles.primaryCta} onClick={scrollToConsole}>
-                  <span>Select Track &amp; Apply</span>
+                  <span>Explore teams</span>
                   <span aria-hidden="true">↓</span>
                 </button>
                 <span className={styles.protocolTag}>
                   <i aria-hidden="true" />
-                  07 Subsystems · Open to all UIU departments
+                  <a href="https://uiumarsrover.org/team/join/" target="_blank" rel="noreferrer">Recruitment portal ↗</a>
                 </span>
               </div>
             </div>
@@ -176,7 +181,7 @@ export function JoinExperience() {
             <div className={styles.roverStage} aria-label="Interactive 3D Rover Chassis">
               <JoinModelViewer />
               <div className={styles.stageCaption} aria-hidden="true">
-                <span>CURIOSITY CHASSIS // BAY 01</span>
+                <span>AURION // GENERATION V</span>
                 <span>DRAG TO ORBIT</span>
               </div>
             </div>
@@ -234,31 +239,19 @@ export function JoinExperience() {
                 })}
               </div>
 
-              <div className={styles.protocolSummary} aria-label="Recruitment protocol stages">
-                <div className={styles.protocolStep}>
-                  <b>01 / Dossier</b>
-                  Submit track &amp; profile
-                </div>
-                <div className={styles.protocolStep}>
-                  <b>02 / Briefing</b>
-                  Lab tour &amp; mini-task
-                </div>
-                <div className={styles.protocolStep}>
-                  <b>03 / Bench Review</b>
-                  Meet division leads
-                </div>
-                <div className={styles.protocolStep}>
-                  <b>04 / Clearance</b>
-                  Join active rover build
-                </div>
+              <div className={styles.protocolSummary} aria-label="How to apply">
+                <div className={styles.protocolStep}><b>01 / Explore</b>Choose a team</div>
+                <div className={styles.protocolStep}><b>02 / Prepare</b>Draft your introduction</div>
+                <div className={styles.protocolStep}><b>03 / Review</b>Copy your answers</div>
+                <div className={styles.protocolStep}><b>04 / Apply</b>Submit on the recruitment portal</div>
               </div>
             </aside>
 
-            {/* Right Column: Candidate Application Form or Confirmed Receipt */}
+            {/* Right Column: Local application draft and review */}
             <section className={styles.formPanel} aria-label="Candidate Application">
               <div className={styles.panelHeader}>
-                <span>02 / Candidate Application</span>
-                <span>{receipt ? 'Verified' : 'Channel Open'}</span>
+                <span>02 / Application draft</span>
+                <span>{receipt ? 'Ready to review' : 'Local preview'}</span>
               </div>
 
               {receipt ? (
@@ -266,8 +259,8 @@ export function JoinExperience() {
                   <div className={styles.receiptBanner}>
                     <div className={styles.receiptSeal} aria-hidden="true">✓</div>
                     <div>
-                      <span>{`DOSSIER LOGGED / ${receipt.referenceId}`}</span>
-                      <h3>Transmission Confirmed</h3>
+                      <span>LOCAL DRAFT / UNSENT</span>
+                      <h3>Review your application</h3>
                     </div>
                   </div>
 
@@ -289,37 +282,42 @@ export function JoinExperience() {
                       <dd>{receipt.trimester}</dd>
                     </div>
                     <div className={styles.receiptFull}>
-                      <dt>Logged Timestamp</dt>
-                      <dd>{receipt.timestamp}</dd>
+                      <dt>Contact and department</dt>
+                      <dd>{receipt.email} · {receipt.department}</dd>
+                    </div>
+                    <div className={styles.receiptFull}>
+                      <dt>Skills and motivation</dt>
+                      <dd>{[skills, missionStatement].filter(Boolean).join(' · ')}</dd>
                     </div>
                     <div className={styles.receiptFull}>
                       <dt>Next Step</dt>
                       <dd>
-                        Watch {receipt.email} for your Stage 02 Subsystem Briefing &amp; UIU Lab
-                        Orientation schedule.
+                        Your draft stays in this tab. Copy your answers and complete the form on the team’s recruitment portal to apply.
                       </dd>
                     </div>
                   </dl>
 
+                  {copyState === 'manual' && <textarea className={styles.textarea} aria-label="Select and copy your draft" readOnly onFocus={e=>e.target.select()} value={receipt.text} />}
                   <div className={styles.receiptActions}>
+                    <a className={styles.receiptBtn} href="https://uiumarsrover.org/team/join/" target="_blank" rel="noreferrer">Open portal ↗</a>
                     <button
                       type="button"
                       className={styles.receiptBtn}
-                      onClick={handleCopyReference}
+                      onClick={copyDraft}
                     >
-                      {copiedRef ? '✓ Reference ID Copied' : 'Copy Reference ID'}
+                      {copyState === 'copied' ? '✓ Draft copied' : 'Copy draft'}
                     </button>
                     <button
                       type="button"
                       className={styles.receiptBtn}
                       onClick={() => setReceipt(null)}
                     >
-                      Edit Application
+                      Edit draft
                     </button>
                   </div>
                 </div>
               ) : (
-                <form className={styles.formBody} onSubmit={handleSubmit} noValidate>
+                <form className={styles.formBody} onSubmit={handleSubmit}>
                   <div className={styles.selectedBanner}>
                     <span>Target Subsystem</span>
                     <strong>
@@ -450,12 +448,9 @@ export function JoinExperience() {
                     </p>
                   )}
 
-                  <button type="submit" className={styles.submitBtn} disabled={submitting}>
-                    <span>
-                      {submitting
-                        ? 'Transmitting...'
-                        : `Submit ${activeDivision?.sysCode ?? 'Crew'} Application`}
-                    </span>
+                  <p className={styles.trackDesc}>Review your answers here, then submit them on the team’s recruitment portal. This draft stays in your browser.</p>
+                  <button type="submit" className={styles.submitBtn}>
+                    <span>Review draft</span>
                     <span aria-hidden="true">→</span>
                   </button>
                 </form>
@@ -465,7 +460,7 @@ export function JoinExperience() {
 
           <div className={styles.baseRail} aria-hidden="true">
             <span>23.8103° N / 90.4125° E</span>
-            <span><i /> Recruitment channel open</span>
+            <span><i /> Student recruitment</span>
             <span>UIU / DHAKA / BANGLADESH</span>
           </div>
         </div>

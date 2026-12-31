@@ -14,7 +14,9 @@ const ENERGY_DECAY_MS = 440;
 const DEFAULT_STARTUP_DURATION_MS = 1_200;
 
 type HybridFrameGovernorProps = {
-  forceActive?: boolean;
+  activeRef?: { current: boolean };
+  idleFps?: number;
+  forceActive?: boolean | (() => boolean);
   reduceMotion?: boolean;
   startupDurationMs?: number;
   suspended?: boolean;
@@ -22,10 +24,12 @@ type HybridFrameGovernorProps = {
 
 /**
  * Match WebGL cost to how much the picture is changing. A lightweight RAF
- * scheduler selects 4/24/30/40/60 FPS from real pointer velocity, wheel force,
+ * scheduler selects the active, easing or idle interval from real pointer velocity, wheel force,
  * dragging, scrolling, and forced animation, then decays back to idle.
  */
 export function HybridFrameGovernor({
+  activeRef,
+  idleFps,
   forceActive = false,
   reduceMotion = false,
   startupDurationMs = DEFAULT_STARTUP_DURATION_MS,
@@ -43,7 +47,8 @@ export function HybridFrameGovernor({
 
     let disposed = false;
     let frame = 0;
-    let lastInvalidation = Number.NEGATIVE_INFINITY;
+    const idleInterval = idleFps ? 1000 / idleFps : IDLE_FRAME_INTERVAL_MS;
+    let nextFrame = Number.NEGATIVE_INFINITY;
     let lastSampleTime = performance.now();
     const startupUntil = lastSampleTime + startupDurationMs;
     let energy = 1;
@@ -59,6 +64,7 @@ export function HybridFrameGovernor({
     };
 
     const handlePointerMove = (event: PointerEvent) => {
+      if (document.pointerLockElement && (event.movementX || event.movementY)) addEnergy(1);
       if (lastPointerX !== undefined && lastPointerY !== undefined) {
         pointerDistance += Math.hypot(
           event.clientX - lastPointerX,
@@ -76,24 +82,20 @@ export function HybridFrameGovernor({
         Math.min(1, (Math.abs(event.deltaX) + Math.abs(event.deltaY)) / 1_000),
       );
     };
-    const handlePointerDown = () => addEnergy(1);
-    const handlePointerUp = () => addEnergy(0.38);
-    const handleTouchMove = () => addEnergy(0.55);
-    // Scrolling changes both the DOM overlay and the WebGL camera. Keep those
-    // layers on the same display-rate cadence until Lenis finishes its easing
-    // tail; throttling only the canvas produces a visible old/new-frame flash.
-    const handleScroll = () => {
+    const wake = () => {
+      // Queue the first response immediately, then let one clock pace the
+      // entire gesture. Unbounded scroll invalidations defeat caps at 144 Hz.
+      if (energy < 0.72 && !document.hidden && foreground) invalidate();
       addEnergy(1);
-      // Scroll progress mutates the DOM overlay and the camera target in the
-      // same browser turn. Queue the canvas immediately so the compositor
-      // cannot paint a new overlay over the previous WebGL frame while the
-      // cadence governor waits for its next interval.
-      invalidate();
     };
-    const handleKeyDown = () => addEnergy(0.35);
+    const handlePointerDown = wake;
+    const handlePointerUp = () => addEnergy(0.38);
+    const handleTouchMove = wake;
+    const handleScroll = wake;
+    const handleKeyDown = wake;
     const handleFocus = () => {
       foreground = true;
-      lastInvalidation = Number.NEGATIVE_INFINITY;
+      nextFrame = Number.NEGATIVE_INFINITY;
       lastSampleTime = performance.now();
       addEnergy(0.18);
     };
@@ -128,7 +130,9 @@ export function HybridFrameGovernor({
         energy = Math.max(energy, pointerEnergy, wheelImpulse);
         wheelImpulse = 0;
 
-        if (forceActiveRef.current || now < startupUntil) energy = 1;
+        const force = forceActiveRef.current;
+        if ((typeof force === 'function' ? force() : force) || now < startupUntil) energy = 1;
+        if (activeRef) activeRef.current = energy >= 0.72 && now >= startupUntil;
         let interval = reduceMotion
           ? energy >= 0.28
             ? REDUCED_ACTIVE_FRAME_INTERVAL_MS
@@ -139,7 +143,7 @@ export function HybridFrameGovernor({
               ? MODERATE_FRAME_INTERVAL_MS
               : energy >= 0.06
                 ? GENTLE_FRAME_INTERVAL_MS
-                : IDLE_FRAME_INTERVAL_MS;
+                : idleInterval;
         if (!reduceMotion && energy < 0.72) {
           // Never deliberately demote active scrolling/dragging below 60 FPS.
           // A slow device already applies natural back-pressure by completing
@@ -148,11 +152,11 @@ export function HybridFrameGovernor({
           if (overload >= 0.65) interval = Math.max(interval, OVERLOAD_FRAME_INTERVAL_MS);
           else if (overload >= 0.25) interval = Math.max(interval, MODERATE_FRAME_INTERVAL_MS);
         }
-        const elapsed = now - lastInvalidation;
-        if (elapsed >= interval - 0.5) {
-          lastInvalidation = Number.isFinite(lastInvalidation)
-            ? now - (elapsed % interval)
-            : now;
+        // Preserve fractional deadlines. Using elapsed % interval on a tick
+        // 0.1 ms early put the previous deadline back an entire frame.
+        if (now + 0.5 >= nextFrame || nextFrame - now > interval) {
+          const reset = now - nextFrame >= interval || nextFrame > now + 0.5;
+          nextFrame = (reset ? now : nextFrame) + interval;
           invalidate();
         }
       }
@@ -161,7 +165,7 @@ export function HybridFrameGovernor({
 
     const handleVisibility = () => {
       if (!document.hidden) {
-        lastInvalidation = Number.NEGATIVE_INFINITY;
+        nextFrame = Number.NEGATIVE_INFINITY;
         lastSampleTime = performance.now();
         addEnergy(0.18);
       }
@@ -196,7 +200,7 @@ export function HybridFrameGovernor({
       document.documentElement.removeEventListener('pointerleave', resetPointerSample);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [invalidate, reduceMotion, startupDurationMs, suspended]);
+  }, [invalidate, reduceMotion, startupDurationMs, suspended, idleFps, activeRef]);
 
   return null;
 }

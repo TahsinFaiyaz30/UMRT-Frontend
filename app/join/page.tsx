@@ -6,7 +6,7 @@ import { JoinExperience } from '@/components/join/JoinExperience';
 export const metadata: Metadata = {
   title: 'Join Us - UMRT // Built Beyond Earth',
   description:
-    'Enlist in the UIU Mars Rover Team across 07 active engineering, science, and operations subsystems.',
+    'Explore the UIU Mars Rover Team, prepare an application and visit the recruitment portal.',
 };
 
 export default function JoinPage() {

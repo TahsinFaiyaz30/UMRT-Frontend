@@ -59,27 +59,28 @@ export function SiteFooter(props: ComponentPropsWithoutRef<'footer'>) {
         <div>
           <div className="mission-footer-lower">
             <p className="mission-footer-intro">
-              UIU Mars Rover Team is a multidisciplinary student team in Dhaka,
-              Bangladesh. We design, manufacture, program, and operate planetary
-              rover systems — because the fastest way to understand the future is
-              to build it.
+              We’re students at United International University in Dhaka, Bangladesh.
+              We design, build and test rovers at UIU’s Center for Artificial Intelligence and Robotics.
             </p>
 
             <div className="mission-footer-column">
               <strong>EXPLORE UMRT</strong>
+              <Link prefetch={false} href="/projects">Projects</Link>
+              <Link prefetch={false} href="/learning">Learning Hub</Link>
+              <Link prefetch={false} href="/submissions">Submissions</Link>
               <Link prefetch={false} href="/achievements">Achievements</Link>
-              <Link prefetch={false} href="/certificates">Certificates</Link>
-              <Link prefetch={false} href="/#part_focus_1">Rover systems</Link>
-              <Link prefetch={false} href="/#final_recenter">Teardown lab</Link>
-              <a href="mailto:marsrover@uiu.ac.bd?subject=Joining%20the%20UIU%20Mars%20Rover%20Team">Join the mission</a>
+              <Link prefetch={false} href="/team/architecture">Team &amp; Subsystems</Link>
+              <Link prefetch={false} href="/certificates">Certificate Registry</Link>
+              <Link prefetch={false} href="/sponsors">Sponsors</Link>
+              <Link prefetch={false} href="/join">Join the Mission</Link>
             </div>
 
             <div className="mission-footer-column">
               <strong>OPEN CHANNEL</strong>
               <a href="mailto:marsrover@uiu.ac.bd">marsrover@uiu.ac.bd</a>
-              <a href="https://www.facebook.com" target="_blank" rel="noreferrer">Facebook ↗</a>
-              <a href="https://www.linkedin.com" target="_blank" rel="noreferrer">LinkedIn ↗</a>
-              <a href="https://www.youtube.com" target="_blank" rel="noreferrer">YouTube ↗</a>
+              <a href="https://www.facebook.com/UIUMRT" target="_blank" rel="noreferrer">Facebook ↗</a>
+              <a href="https://www.linkedin.com/company/uiu-mars-rover-team-umrt/" target="_blank" rel="noreferrer">LinkedIn ↗</a>
+              <a href="https://www.youtube.com/@uiumarsrover" target="_blank" rel="noreferrer">YouTube ↗</a>
             </div>
           </div>
 

@@ -156,6 +156,8 @@ RESOURCES/
 
 # Test files, folders, and reports
 scripts/test-*.cjs
+!scripts/test-expedition.cjs
+!scripts/test-sound.cjs
 scripts/test-*.mjs
 scripts/test-*.js
 scripts/test/

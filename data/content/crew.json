@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "revision": "a97f46f3d520",
+  "revision": "726df6a50074",
   "resource": "crew",
   "generated": "scripts/build-media-library.mjs — edit `roster` in scripts/media-sources.mjs",
   "records": [
     {
       "id": "abid-hossain",
-      "name": "Abid Hossain",
+      "name": "Md. Abid Hossain",
       "role": "Mentor",
       "unit": null,
       "rank": 0,
@@ -24,7 +24,7 @@
     },
     {
       "id": "sheikh-shakib",
-      "name": "Sheikh Shakib",
+      "name": "Sheikh Shakib Hossain",
       "role": "Co-Team Lead",
       "unit": null,
       "rank": 1,
@@ -114,7 +114,7 @@
     },
     {
       "id": "shahriar-siyam",
-      "name": "Shahriar Siyam",
+      "name": "Shahriar Jaman Siyam",
       "role": "Member",
       "unit": "Autonomous Team",
       "rank": 4,
@@ -159,7 +159,7 @@
     },
     {
       "id": "riad-hossen",
-      "name": "Riad Hossen",
+      "name": "Md Riad Hossen",
       "role": "Member",
       "unit": "Mechanical Team",
       "rank": 4,
@@ -186,7 +186,7 @@
     },
     {
       "id": "alif-nebir",
-      "name": "Alif Nebir",
+      "name": "Md Alif Nebir",
       "role": "Member",
       "unit": "Mechanical Team",
       "rank": 4,
@@ -195,7 +195,7 @@
     },
     {
       "id": "mimtiage-hemal",
-      "name": "Mimtiage Hemal",
+      "name": "Md. Mimtiage Islam Hemal",
       "role": "Member",
       "unit": "Mechanical Team",
       "rank": 4,
@@ -222,7 +222,7 @@
     },
     {
       "id": "nowshin-faria",
-      "name": "Nowshin Faria",
+      "name": "Nowshin Anjum Faria",
       "role": "Member",
       "unit": "Science Team",
       "rank": 4,
@@ -231,7 +231,7 @@
     },
     {
       "id": "epshita-sara",
-      "name": "Epshita Sara",
+      "name": "Epshita Solaiman Sara",
       "role": "Member",
       "unit": "Science Team",
       "rank": 4,
@@ -249,7 +249,7 @@
     },
     {
       "id": "sabik-sifat",
-      "name": "Sabik Sifat",
+      "name": "Md Sabik Hossain Sifat",
       "role": "Member",
       "unit": "Electrical Team",
       "rank": 4,
@@ -276,7 +276,7 @@
     },
     {
       "id": "abrar-adib",
-      "name": "Abrar Adib",
+      "name": "Abrar Habib Adib",
       "role": "Member",
       "unit": "Media and Branding",
       "rank": 4,

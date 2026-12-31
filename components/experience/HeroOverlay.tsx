@@ -1,5 +1,6 @@
 'use client';
 
+import { useExpedition } from '../expedition/Expedition';
 import type { CSSProperties } from 'react';
 import { phaseAt, phases } from '@/lib/scrollTimeline';
 
@@ -30,7 +31,7 @@ export const sectionMeta: Chapter[] = [
     index: '00',
     eyebrow: 'UIU Mars Rover Team / Dhaka',
     title: ['BUILT FOR', 'WORLDS', 'WITHOUT ROADS'],
-    body: 'A student-built exploration system engineered to see, reach, and survive where human footsteps cannot.',
+    body: 'We build rovers at United International University in Dhaka. Explore the Mars missions that inspire us, then meet the machines we take into the field.',
     stat: '23.8103° N',
     statLabel: 'EARTH ORIGIN',
     align: 'left',
@@ -38,9 +39,9 @@ export const sectionMeta: Chapter[] = [
   {
     id: 'zoom_in',
     index: '01',
-    eyebrow: 'Object acquired / UMRT Rover',
-    title: ['NOT A VEHICLE.', 'A FIELD', 'LABORATORY.'],
-    body: 'Every surface is deliberate. Every gram negotiates between mobility, science, power, and a planet that forgives nothing.',
+    eyebrow: 'Mobility / field engineering',
+    title: ['A LAB', 'ON', 'WHEELS.'],
+    body: 'Follow the load from the electronics bay to the contact patches. Every wheel needs enough grip to keep the rover moving.',
     stat: '01',
     statLabel: 'INTEGRATED SYSTEM',
     align: 'left',
@@ -48,9 +49,9 @@ export const sectionMeta: Chapter[] = [
   {
     id: 'full_model_reveal',
     index: '02',
-    eyebrow: 'Complete platform / visual lock',
-    title: ['ONE MACHINE.', 'SIX DISCIPLINES.'],
-    body: 'Mechanical, electrical, autonomy, communication, science, and software converge into a single surface-ready architecture.',
+    eyebrow: 'UMRT / engineering model',
+    title: ['ONE ROVER.', 'MANY SYSTEMS.'],
+    body: 'A wheel changes the angle of a camera. A camera guides an arm. Look at how the systems depend on one another.',
     stat: '360°',
     statLabel: 'SYSTEM VIEW',
     align: 'right',
@@ -58,11 +59,11 @@ export const sectionMeta: Chapter[] = [
   {
     id: 'part_focus_1',
     index: '03',
-    eyebrow: 'Perception stack / mast',
-    title: ['SEE BEFORE', 'YOU MOVE.'],
-    body: 'Stereo vision and terrain intelligence turn raw distance into a traversable world — one decision at a time.',
-    stat: '2×',
-    statLabel: 'STEREO VISION',
+    eyebrow: 'Payload / structure',
+    title: ['CARRY THE', 'SCIENCE.'],
+    body: 'Keeping the heavy systems between the wheels helps the rover stay upright. Look for the frame that supports them.',
+    stat: 'CG',
+    statLabel: 'CENTRE OF GRAVITY',
     align: 'left',
   },
   {
@@ -70,17 +71,17 @@ export const sectionMeta: Chapter[] = [
     index: '04',
     eyebrow: 'Manipulator / science payload',
     title: ['TOUCH THE', 'UNKNOWN.'],
-    body: 'The science arm transforms remote terrain into physical evidence: reach, inspect, collect, return data.',
-    stat: '6 DOF',
+    body: 'The shoulder lifts the load. The elbow adjusts reach. The wrist turns the tool into the right position for sampling.',
+    stat: 'ARM',
     statLabel: 'MANIPULATION',
     align: 'right',
   },
   {
     id: 'part_focus_3_right',
     index: '05',
-    eyebrow: 'Rocker-bogie / mobility',
+    eyebrow: 'Suspension / mobility',
     title: ['MOVE WHERE', 'MAPS END.'],
-    body: 'Independent articulation keeps the chassis composed while every wheel negotiates a different version of the ground.',
+    body: 'Linked suspension arms let the wheels follow the surface as the rover crosses rocks and uneven ground.',
     stat: '6×6',
     statLabel: 'ALL-TERRAIN DRIVE',
     align: 'left',
@@ -88,11 +89,11 @@ export const sectionMeta: Chapter[] = [
   {
     id: 'final_recenter',
     index: '06',
-    eyebrow: 'Semantic teardown / live',
+    eyebrow: 'UMRT / exploded view',
     title: ['NOW, OPEN', 'THE MACHINE.'],
-    body: 'Scroll through the architecture. The rover separates by subsystem, exposes its internal science stack, then returns home.',
-    stat: '14+',
-    statLabel: 'SEPARATE SYSTEMS',
+    body: 'Scroll to separate the model into its major assemblies. Follow each hub out from the chassis to see how the wheels connect.',
+    stat: '3D',
+    statLabel: 'ASSEMBLIES',
     align: 'right',
   },
   {
@@ -100,14 +101,12 @@ export const sectionMeta: Chapter[] = [
     index: '07',
     eyebrow: 'Manual control / unlocked',
     title: ['THE ROVER', 'IS YOURS.'],
-    body: 'Drag to orbit. Pinch or scroll to zoom. Trigger the teardown again and inspect the machine from any angle.',
+    body: 'Orbit the rover, move its assemblies apart and inspect the machine from any angle.',
     stat: 'LIVE',
     statLabel: 'INTERACTIVE MODEL',
     align: 'left',
   },
 ];
-
-const chapterSections = sectionMeta.slice(1, -1);
 
 function clamp(value: number, min = 0, max = 1) {
   return Math.min(max, Math.max(min, value));
@@ -127,8 +126,27 @@ function chapterStyle(id: SectionId, progress: number): CSSProperties {
 }
 
 export function HeroOverlay({ progress }: { loading?: boolean; progress: number }) {
+  const { name } = useExpedition();
+  const chapterData = sectionMeta.map((c) =>
+    c.id === 'part_focus_3_right'
+      ? { ...c, stat: name === 'AURION' ? '4×4' : '6×6' }
+      : name === 'MAVEN' && c.id === 'part_focus_2_left'
+        ? {
+            ...c,
+            eyebrow: 'Maven / cargo frame',
+            title: ['ROOM TO', 'EXPERIMENT.'],
+            stat: '01',
+            statLabel: 'CARGO FRAME',
+            body: 'Maven carries its payload on an open frame. We reconstructed the arm and enclosure from field photographs around the original chassis.',
+          }
+        : c,
+  );
+  const chapterSections = chapterData.slice(1, -1);
   const phase = phaseAt(progress);
-  const phaseIndex = Math.max(0, phases.findIndex((item) => item.name === phase.name));
+  const phaseIndex = Math.max(
+    0,
+    phases.findIndex((item) => item.name === phase.name),
+  );
   const heroFade = clamp(1 - progress / 0.145);
   const heroExit = clamp(progress / 0.145);
   const heroScale = 1 + heroExit * 0.34;
@@ -148,8 +166,8 @@ export function HeroOverlay({ progress }: { loading?: boolean; progress: number 
       </div>
 
       <aside className="mission-telemetry mission-telemetry-left" aria-hidden="true">
-        <span>UMRT / SURFACE UNIT</span>
-        <span>SYS 07.10</span>
+        <span>UMRT / SIMULATION</span>
+        <span>{name}</span>
       </aside>
       <aside className="mission-telemetry mission-telemetry-right" aria-hidden="true">
         <span>23.8103 N</span>
@@ -176,7 +194,7 @@ export function HeroOverlay({ progress }: { loading?: boolean; progress: number 
           </div>
         </div>
         <div className="mission-orbit-label" aria-hidden="true">
-          <span>OBJECT / ROVER 01</span>
+          <span>OBJECT / {name}</span>
           <span>TRACKING LOCKED</span>
         </div>
       </section>
@@ -233,12 +251,31 @@ export function HeroOverlay({ progress }: { loading?: boolean; progress: number 
             </h2>
             <p>{sectionMeta[7].body}</p>
             <div className="mission-control-legend" aria-label="3D model controls">
-              <span><b>01</b> LEFT DRAG / ORBIT</span>
-              <span><b>02</b> RIGHT DRAG / PAN</span>
-              <span><b>03</b> WHEEL / ZOOM</span>
-              <span><b>04</b> SLIDER / EXPLODE</span>
+              <span className="pointer-legend">
+                <b>01</b> LEFT DRAG / ORBIT
+              </span>
+              <span className="pointer-legend">
+                <b>02</b> RIGHT DRAG / PAN
+              </span>
+              <span className="pointer-legend">
+                <b>03</b> WHEEL / ZOOM
+              </span>
+              <span className="touch-legend">
+                <b>01</b> TWO FINGERS / ORBIT
+              </span>
+              <span className="touch-legend">
+                <b>02</b> SWIPE / SCROLL
+              </span>
+              <span className="touch-legend">
+                <b>03</b> PINCH / ZOOM
+              </span>
+              <span>
+                <b>04</b> SLIDER / EXPLODE
+              </span>
             </div>
-            <a className="mission-exit-lab" href="#mission-footer">EXIT LAB / CONTACT ↓</a>
+            <a className="mission-exit-lab" href="#mission-footer">
+              EXIT LAB / CONTACT ↓
+            </a>
           </article>
         </div>
       </section>
@@ -247,9 +284,16 @@ export function HeroOverlay({ progress }: { loading?: boolean; progress: number 
         <div className="mission-progress-meta">
           <span>{String(phaseIndex + 1).padStart(2, '0')}</span>
           <span>{phase.label}</span>
-          <span>{Math.round(progress * 100).toString().padStart(2, '0')}%</span>
+          <span>
+            {Math.round(progress * 100)
+              .toString()
+              .padStart(2, '0')}
+            %
+          </span>
         </div>
-        <div className="mission-progress-track"><i /></div>
+        <div className="mission-progress-track">
+          <i />
+        </div>
       </div>
     </div>
   );

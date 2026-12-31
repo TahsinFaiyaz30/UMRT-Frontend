@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "prt-2026-09-01",
+  "revision": "partners-2026-12-29",
   "resource": "partners",
   "records": [
     {
@@ -13,9 +13,9 @@
     },
     {
       "id": "cair",
-      "name": "Center for Advanced Intelligent Robotics",
+      "name": "Center for Artificial Intelligence and Robotics",
       "shortName": "CAIR",
-      "role": "Research partner",
+      "role": "Research centre",
       "href": null,
       "mark": "mark-cair"
     },

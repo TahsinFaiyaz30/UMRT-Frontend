@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Keep the supplied CAD exports separate from the optimized web models.
+/source-models/rovers/*.glb filter=lfs diff=lfs merge=lfs -text

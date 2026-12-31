@@ -21,10 +21,11 @@ export type EntryVehicleState = {
  * Release paths are local relative motion, not a full aerodynamic simulation.
  * Everything is synchronous; there are no images, downloads or render targets.
  */
-export function createEntryVehicle() {
+export function createEntryVehicle(shellScale = 1) {
   const group = new THREE.Group();
   group.name = 'InSight entry, descent and landing hardware';
   const cruise = createCruiseVehicle();
+  cruise.group.scale.setScalar(shellScale);
   const landerMount = new THREE.Group();
   landerMount.name = 'Caller-owned InSight lander mount';
   landerMount.visible = false;
@@ -251,7 +252,8 @@ export function createEntryVehicle() {
       const extension = THREE.MathUtils.smoothstep(inflation, 0, .25);
       const opening = .025 + .975 * THREE.MathUtils.smoothstep(inflation, .18, 1);
       parachute.visible = inflation > 0;
-      parachute.scale.set(opening, .001 + extension * .999, opening);
+      // The larger payload fairing doesn't change the canopy or line length.
+      parachute.scale.set(opening, .001 + extension * .999, opening).divideScalar(shellScale);
       heatIntensity.value = state.shield < 0 ? THREE.MathUtils.clamp(state.heat, 0, 1) : 0;
       heatMesh.visible = heatIntensity.value > 0;
       wakeMesh.visible = heatIntensity.value > 0;

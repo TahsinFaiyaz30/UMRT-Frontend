@@ -9,6 +9,11 @@ export type LandingSoilContact = (
 // The existing soil component owns the receiver and all terrain/particle data.
 // A lander owns only its small input state, never a second terrain or dust pool.
 const receivers = new WeakMap<THREE.Mesh, LandingSoilContact>();
+// Rolling contacts share the lander's soil mass budget and the pointer's
+// regolith grid. The wheel rig meters these by distance travelled.
+export function pressWheel(ground:THREE.Mesh,point:THREE.Vector3,direction:THREE.Vector3,load:number,energy:number){
+  return receivers.get(ground)?.(point,direction,.196,.0048*load,.05+.35*energy,energy,Math.ceil(6*energy));
+}
 export function registerLandingSoil(ground: THREE.Mesh, contact: LandingSoilContact) {
   receivers.set(ground, contact);
   return () => { if (receivers.get(ground) === contact) receivers.delete(ground); };

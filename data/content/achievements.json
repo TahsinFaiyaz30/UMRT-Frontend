@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "arch-2026-09-02",
+  "revision": "achievements-2026-12-29",
   "resource": "achievements",
   "records": [
     {
@@ -10,7 +10,7 @@
       "title": "IUT ROVER SUMMIT",
       "category": "Outreach",
       "metric": "SUMMIT / 26",
-      "description": "The crew brought the platform to the IUT Rover Summit and took the stage for its panel discussion — a national audience, an open bench, and questions from every direction.",
+      "description": "At the IUT Rover Summit in Gazipur, students met the team, saw the rover up close and joined a panel discussion about building for competition.",
       "media": "iut26-crew-rover",
       "featured": true
     },
@@ -21,7 +21,7 @@
       "title": "IEEE SHOWCASE",
       "category": "Outreach",
       "metric": "IEEE / BD",
-      "description": "The rover was presented to the IEEE Bangladesh community with its instrument deck and ground station opened up for inspection.",
+      "description": "At the IEEE Bangladesh showcase in Dhaka, visitors could examine the rover and talk to the students who built it.",
       "media": "ieeb26-stand"
     },
     {
@@ -31,20 +31,24 @@
       "title": "CAMPUS RETURN",
       "category": "Outreach",
       "metric": "UIU / HOME",
-      "description": "United International University turned out for the team's return from the podium: garlands, a commemorative plaque, and several hundred students recording every step of it.",
+      "description": "United International University welcomed the team back to Dhaka after its first URC podium. Students and faculty gathered on campus to mark the result.",
       "media": "uiu26-welcome-crowd",
       "featured": true
     },
     {
       "id": "urc-2026-third-worldwide",
       "year": "2026",
-      "date": "2026-05-31",
+      "date": "2026-05-30",
       "title": "3RD WORLDWIDE",
       "category": "Field result",
       "metric": "URC / 03",
-      "description": "UMRT took third place at the University Rover Challenge 2026 — the first Asian team on the podium in the competition's twenty-year history — and was recognised for the Best Autonomous System.",
+      "description": "With AURION, UIU earned 400.44 points at the Mars Desert Research Station. The team finished third among 38 finalists and first among Asian teams.",
       "media": "urc26-team-banner",
-      "featured": true
+      "featured": true,
+      "source": {
+        "label": "URC 2026 score sheet",
+        "href": "https://urc.marssociety.org/home/about-urc/history/urc2026/urc2026-scores"
+      }
     },
     {
       "id": "urc-2026-best-autonomous",
@@ -52,10 +56,14 @@
       "date": "2026-05-30",
       "title": "BEST AUTONOMY",
       "category": "Autonomy",
-      "metric": "AUTO / 01",
-      "description": "The autonomous stack took the competition's Best Autonomous System recognition: navigating, identifying and reaching markers across open desert without an operator in the loop.",
+      "metric": "URC / 86 PTS",
+      "description": "UIU received the Best Autonomous System recognition at URC. AURION scored 86 out of 100 on the autonomous navigation course.",
       "media": "urc26-podium-announcement",
-      "featured": true
+      "featured": true,
+      "source": {
+        "label": "UIU announcement",
+        "href": "https://www.uiu.ac.bd/news/uiu-makes-new-history-at-urc-2026-3rd-globally-and-1st-in-asia-bangladeshs-flag-flies-high-for-the-fifth-consecutive-time/"
+      }
     },
     {
       "id": "bear-summit-2026",
@@ -64,7 +72,7 @@
       "title": "BEAR SUMMIT",
       "category": "Outreach",
       "metric": "SUMMIT / 01",
-      "description": "A full exhibition build-out where the platform spent the weekend being touched, questioned, and photographed by a public that had never stood next to a rover.",
+      "description": "Visitors to the BEAR Summit in Dhaka met the team at its exhibition stand and saw the rover outside the lab.",
       "media": "bear26-visitor-child"
     },
     {
@@ -74,7 +82,7 @@
       "title": "SCIENCE CARNIVAL",
       "category": "Outreach",
       "metric": "UDAYAN / 26",
-      "description": "UMRT represented United International University at the Udayan Science Carnival, driving the rover through a courtyard packed with school students.",
+      "description": "At the Udayan Science Carnival in Dhaka, school students watched the rover move across the courtyard and put their questions to the team.",
       "media": "udayan26-students"
     },
     {
@@ -83,101 +91,133 @@
       "date": "2026-03-31",
       "title": "TERRAIN TRIALS",
       "category": "Engineering",
-      "metric": "6 × 6",
-      "description": "Weeks of traverse testing on excavated ground: gradient limits, wheel slip, and recovery behaviour measured before the platform was cleared to ship.",
+      "metric": "AURION / V",
+      "description": "AURION meets uneven ground. The side view shows the change in angle between its wheel supports and the body as it climbs.",
       "media": "rover-terrain-climb"
     },
     {
-      "id": "integration-window-2026",
+      "id": "aurion-review-2026",
       "year": "2026",
       "date": "2026-02-27",
-      "title": "INTEGRATION",
+      "title": "AURION REVIEW",
       "category": "Engineering",
-      "metric": "04:05",
-      "description": "The final integration window ran through the night — power, autonomy, comms, and the science payload brought onto one chassis for the first time.",
-      "media": "rover-studio-night"
+      "metric": "SAR / 94.81",
+      "description": "UMRT introduced its fifth rover in the 2026 System Acceptance Review. The judges awarded the design review 94.81 points out of 100.",
+      "media": "rover-studio-night",
+      "source": {
+        "label": "AURION review",
+        "href": "https://www.youtube.com/watch?v=_a23Pg7axjw"
+      }
     },
     {
-      "id": "urc-2025-top-5",
+      "id": "arc-2025",
+      "date": "2025-07",
       "year": "2025",
-      "date": "2025-05-30",
-      "title": "URC TOP 5",
-      "category": "Field result",
-      "metric": "TOP 05",
-      "description": "After rigorous testing in harsh desert environments, the rover showcased advanced autonomous capability and secured a top-five finish.",
-      "media": "urc26-rover-field",
-      "featured": true
-    },
-    {
-      "id": "autonomy-innovation-2024",
-      "year": "2024",
-      "date": "2024-06-01",
-      "title": "INNOVATION",
-      "category": "Autonomy",
-      "metric": "SLAM / 01",
-      "description": "Recognized for real-time SLAM and obstacle avoidance that sharpened the rover's spatial awareness in uncertain terrain.",
-      "media": "rover-field-open"
-    },
-    {
-      "id": "urc-2024-top-10",
-      "year": "2024",
-      "date": "2024-05-31",
-      "title": "URC TOP 10",
-      "category": "Field result",
-      "metric": "TOP 10",
-      "description": "Mechanical reliability and precise manipulator control carried UMRT into the international top ten.",
-      "media": "urc26-team-rovers"
-    },
-    {
-      "id": "erc-poland-2023",
-      "year": "2023",
-      "date": "2023-09-15",
-      "title": "ERC POLAND",
-      "category": "International",
-      "metric": "ERC / PL",
-      "description": "UMRT entered the European Rover Challenge and completed complex maintenance tasks under severe time pressure.",
-      "media": "rover-field-camp"
-    },
-    {
-      "id": "best-rookie-2022",
-      "year": "2022",
-      "date": "2022-06-04",
-      "title": "BEST ROOKIE",
+      "title": "ARC PODIUM",
       "category": "Award",
-      "metric": "ROOKIE / 01",
-      "description": "A robust suspension and determined debut earned the team the competition's Best Rookie distinction.",
-      "media": "rover-sunset-horizon",
-      "featured": true
+      "metric": "ARC / 03",
+      "description": "AXIOS placed third in Türkiye. The team also took home the science and autonomous driving awards.",
+      "source": {
+        "label": "UMRT history",
+        "href": "https://marsrover.uiu.ac.bd/achievements/achievements.html"
+      },
+      "media": "model-axios"
     },
     {
-      "id": "urc-qualification-2022",
-      "year": "2022",
-      "date": "2022-02-18",
-      "title": "URC QUAL",
-      "category": "Qualification",
-      "metric": "URC / GO",
-      "description": "The team qualified for the University Rover Challenge for the first time after thousands of hours of design and manufacturing.",
-      "media": "rover-sunset-playa"
+      "id": "urc-2025",
+      "date": "2025-05",
+      "year": "2025",
+      "title": "6TH WORLDWIDE",
+      "category": "Field result",
+      "metric": "URC / 06",
+      "description": "AXIOS finished sixth overall at the University Rover Challenge. The team earned all 100 points in Science.",
+      "source": {
+        "label": "URC 2025 score sheet",
+        "href": "https://urc.marssociety.org/home/about-urc/history/urc2025/urc2025-scores"
+      },
+      "media": "model-axios"
     },
     {
-      "id": "rocker-bogie-prototype-2021",
-      "year": "2021",
-      "date": "2021-11-02",
-      "title": "PROTOTYPE",
+      "id": "urc-2024",
+      "date": "2024",
+      "year": "2024",
+      "title": "5TH WORLDWIDE",
+      "category": "Field result",
+      "metric": "URC / 05",
+      "description": "YGGDRASIL brought UIU into the top five at URC for the first time. The third-generation rover earned 304.25 points.",
+      "source": {
+        "label": "URC 2024 score sheet",
+        "href": "https://urc.marssociety.org/home/about-urc/history/urc2024/urc2024-scores"
+      },
+      "media": "model-yggdrasil"
+    },
+    {
+      "id": "cair-2023",
+      "date": "2023-09",
+      "year": "2023",
+      "title": "JOINING CAIR",
       "category": "Engineering",
-      "metric": "6 × 6",
-      "description": "The first six-wheel rocker-bogie prototype proved the drive system across demanding local terrain.",
-      "media": "rover-terrain-traverse"
+      "metric": "UIU / CAIR",
+      "description": "UMRT became part of the Center for Artificial Intelligence and Robotics at United International University.",
+      "source": {
+        "label": "UMRT history",
+        "href": "https://marsrover.uiu.ac.bd/achievements/achievements.html"
+      }
     },
     {
-      "id": "founded-2020",
-      "year": "2020",
-      "date": "2020-01-15",
-      "title": "FOUNDED",
+      "id": "arc-2023",
+      "date": "2023-07",
+      "year": "2023",
+      "title": "ARC PODIUM",
+      "category": "Field result",
+      "metric": "ARC / 03",
+      "description": "TELOS placed third at the Anatolian Rover Challenge in Türkiye, earning the team its first ARC podium.",
+      "source": {
+        "label": "UMRT history",
+        "href": "https://marsrover.uiu.ac.bd/achievements/achievements.html"
+      },
+      "media": "model-telos"
+    },
+    {
+      "id": "urc-2023",
+      "date": "2023",
+      "year": "2023",
+      "title": "9TH WORLDWIDE",
+      "category": "Field result",
+      "metric": "URC / 09",
+      "description": "TELOS took UIU into the URC top ten. The team’s review also introduced ICARUS, its first aerial assistant.",
+      "source": {
+        "label": "URC 2023 score sheet",
+        "href": "https://urc.marssociety.org/home/about-urc/history/urc2023/urc2023-scores"
+      },
+      "media": "model-telos"
+    },
+    {
+      "id": "urc-2022",
+      "date": "2022-06",
+      "year": "2022",
+      "title": "URC DEBUT",
+      "category": "Field result",
+      "metric": "URC / 13",
+      "description": "MAVEN placed thirteenth in Utah. UIU finished first among Asian teams in its debut season.",
+      "source": {
+        "label": "URC 2022 score sheet",
+        "href": "https://urc.marssociety.org/home/about-urc/history/urc2022/urc2022-scores"
+      },
+      "media": "model-maven"
+    },
+    {
+      "id": "founded-2021",
+      "date": "2021",
+      "year": "2021",
+      "title": "TEAM FORMED",
       "category": "Origin",
-      "metric": "T−00",
-      "description": "UMRT formed around a shared mission: push student engineering beyond the road and toward planetary exploration.",
-      "media": "rover-grass-trial"
+      "metric": "UIU / DHAKA",
+      "description": "Students at United International University in Dhaka came together to build a rover for the University Rover Challenge. Their first machine would become MAVEN.",
+      "source": {
+        "label": "UMRT history",
+        "href": "https://marsrover.uiu.ac.bd/achievements/achievements.html"
+      }
     }
   ]
 }

@@ -12,6 +12,7 @@ import {
   useState,
   Suspense,
 } from 'react';
+import { audible } from '@/lib/sound';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Edges } from '@react-three/drei';
 import * as THREE from 'three';
@@ -519,8 +520,8 @@ const ArchiveCardFace = memo(function ArchiveCardFace({
       {media ? <CardMedia asset={media} priority={index < EAGER_CARD_COUNT} /> : null}
       <div className={styles.cardGrid} aria-hidden="true" />
       <div className={styles.cardHead}>
-        <span>ARC / {String(index + 1).padStart(2, '0')}</span>
-        <span className={styles.status}><i /> VERIFIED</span>
+        <span>LOG / {String(index + 1).padStart(2, '0')}</span>
+        <span className={styles.status}><i /> {record.source ? 'SOURCED' : 'TEAM ARCHIVE'}</span>
       </div>
       <div className={styles.cardCore}>
         <p className={styles.cardCategory}>{record.category}</p>
@@ -677,6 +678,15 @@ function HelixGroup({
       previous.group !== groupRef.current
       || previous.position !== motionPosition
     ) {
+      if (previous.group === groupRef.current && Number.isFinite(previous.position)) {
+        const turns = motionPosition - previous.position;
+        const bearing = Math.sin(motionPosition * ANGLE_STEP);
+        // One detent as a new record reaches focus. No continuous scroll noise.
+        if (!reduceMotion && Math.round(previous.position) !== Math.round(motionPosition)) {
+          const speed = Math.min(1, Math.abs(turns) / (Math.max(0.01, delta) * 4));
+          audible()?.play('record', 'detent', 0.047 + 0.028 * speed, bearing * 0.38, 0.98, 5550, 0.26);
+        }
+      }
       // One record of scroll = one angular step and one vertical drop.
       groupRef.current.rotation.y = motionPosition * ANGLE_STEP;
       groupRef.current.position.y = motionPosition * Y_STEP;
@@ -934,13 +944,13 @@ function Overlay({
     <div className={styles.hud} data-active={active ? 'true' : 'false'}>
       <div className={styles.hudTop}>
         <div className={styles.hudIdentity}>
-          <span>MISSION EVIDENCE / LIVE</span>
+          <span>TEAM ARCHIVE / UMRT</span>
           <strong>{activeItem.title}</strong>
         </div>
         <div className={styles.hudProgress}>
           <div className={styles.progressMeta}>
             <span>
-              ARC {String(activeIndex + 1).padStart(2, '0')} / {String(recordCount).padStart(2, '0')}
+              LOG {String(activeIndex + 1).padStart(2, '0')} / {String(recordCount).padStart(2, '0')}
             </span>
             <span ref={percentRef}>000%</span>
           </div>
@@ -981,8 +991,17 @@ function Overlay({
       </aside>
 
       <div className={styles.hudBottom}>
-        <span>23.8103° N / 90.4125° E</span>
-        <span className={styles.scrollCue}>SCROLL / ORBIT / ACQUIRE</span>
+        {activeItem.source ? (
+          <a className={styles.sourceLink} href={activeItem.source.href} target="_blank" rel="noreferrer">
+            {activeItem.source.label} ↗
+          </a>
+        ) : <span>23.8103° N / 90.4125° E</span>}
+        {activeItem.id === 'arc-2023' || activeItem.id === 'urc-2023' ? (
+          <span className={styles.models}>
+            <a className={styles.sourceLink} href="/projects#telos-gen2">TELOS</a>
+            <a className={styles.sourceLink} href="/projects#telos-2">TELOS 2</a>
+          </span>
+        ) : <span className={styles.scrollCue}>SCROLL / ORBIT / ACQUIRE</span>}
         <span>{activeItem.year} / {activeItem.category}</span>
       </div>
     </div>

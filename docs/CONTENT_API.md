@@ -46,6 +46,10 @@ GET /v1/sections
 GET /v1/divisions
 GET /v1/teamTiers
 GET /v1/certificates
+GET /v1/projects
+GET /v1/learning
+GET /v1/submissions
+GET /v1/sponsors
 GET /v1/media
 
 GET /v1/{resource}/{id}
@@ -123,7 +127,7 @@ Authoritative definitions are in `lib/content/types.ts`. Summary:
 {
   "id": "urc-2026-third-worldwide",
   "year": "2026",
-  "date": "2026-05-31",              // ISO, used for ordering
+  "date": "2026-05-30",              // ISO day, month or year as available
   "title": "3RD WORLDWIDE",          // rendered uppercase, keep it short
   "category": "Field result",        // see AchievementCategory in types.ts
   "metric": "URC / 03",              // short figure in the card footer
@@ -147,9 +151,9 @@ next page once the reader is within six records of the end of what it holds.
 {
   "id": "urc-2026",
   "name": "University Rover Challenge 2026",
-  "date": "2026-05-31",
+  "date": "2026-05-30",
   "year": "2026",
-  "venue": "URC field site",
+  "venue": "Mars Desert Research Station, Hanksville, Utah",
   "kind": "competition",             // competition | exhibition | summit | campus | festival
   "summary": "…",
   "media": ["urc26-team-banner", "…"],   // first entry is the lead image
@@ -220,7 +224,7 @@ The tier list is entirely data — a backend can rename a tier, reorder tiers,
 or add a new one (an "Alumni Board" tier, say) and the leadership page renders
 it with no frontend change. A tier with no resolvable members renders nothing.
 
-### `sections` — editorial copy for the home page
+### `sections` — editorial copy for page chapters
 
 Without this resource, every photograph on the page would be editable but the
 sentence above it frozen in JSX. One record per section:
@@ -253,13 +257,19 @@ supplied per section by its component:
 | `transmission-film` | `{filmTitle}` `{runtime}` `{renditions}` `{payload}` `{maxHeight}` |
 | `outreach-log` | `{count}` `{frames}` |
 | `crew-teaser` | `{headcount}` `{units}` `{leads}` |
+| `projects-hangar` | `{count}` |
+| `learning-dsn` | `{count}` `{videoCount}` `{articleCount}` |
+| `submissions-vault` | `{count}` |
+| `sponsors-alliance` | `{tierCount}` `{partnerCount}` |
 
 An unknown token is left in place rather than blanked, so a typo is visible
 rather than silent. A section whose record is missing renders nothing at all.
 
 The current ids are `surface-record`, `transmission-film`, `outreach-log`,
-`crew-teaser` and `partner-marks`. Adding a record does **not** create a
-section — each one is a component; this resource only supplies its words.
+`crew-teaser`, `partner-marks`, `projects-hangar`, `learning-dsn`,
+`submissions-vault`, and `sponsors-alliance`. Adding a record does **not**
+create a section — each one is a component; this resource only supplies its
+words.
 
 ### `certificates` — the registry behind /certificates
 
@@ -279,15 +289,39 @@ section — each one is a component; this resource only supplies its words.
 The verifier fetches every page via `listAllContent` and builds its own ID/name
 lookup index client-side (`lib/certificateRegistry.ts`) — search is exact-match
 against a certificate's `id` or against `recipient.name`/`recipient.aliases`,
-case- and whitespace-normalized. A record that fails structural validation
-(bad date, missing fields, duplicate id) is dropped from the index with a
-console error rather than breaking the page for every other certificate — the
-one resource here where that matters most, since the whole page exists to
-assert a record is trustworthy.
+case- and whitespace-normalized. The local archive reports matches only. Official verification requires the team or an authoritative registry.
 
-The issuing org's name/location are UI copy (`ISSUER` in
-`CertificateValidator.tsx`), not part of this resource — they describe UMRT
-itself, not a certificate.
+### `projects` — rover and subsystem views on `/projects`
+
+[Project records](../data/content/projects.json) drive the selector, engineering notes and cross-links. Use the stable `id` in URL fragments, and `submissionRef` for a matching archive entry. For example, `/projects#telos-gen2` links to `/submissions#sar-2023-urc`.
+
+- `generation` selects the 3D subject. The five rover names are AURION, AXIOS, YGGDRASIL, TELOS and MAVEN. ARM shares AURION's geometry. MAARC, ICARUS and LAB have separate educational illustrations.
+- Set `cameraFocus` to the feature the visitor can inspect. Use a real model or explicitly identify an illustration. Adding a rover requires a camera setup in `components/vehicle/vehicleScene.ts` and web assets. See the [model notes](../source-models/rovers/README.md).
+- `specs` holds labelled facts. `sourceUrl` points to a technical reference. `telemetryMetrics` is optional and omitted for the local fleet.
+- `heroMedia` supplies the WebGL fallback. Only use `gallery` for photographs appropriate to the vehicle. Preview IDs come from `data/vehicle-posters.json`.
+
+### `learning` — the Learning Hub on `/learning`
+
+[Learning records](../data/content/learning.json) use `kind` to distinguish short videos from articles. Titles render as written. The three interactive lessons in `components/learning/lessons.ts` open articles by ID.
+
+- A video uses a `videoAsset` media reference. Chapters have a display time, playback position in seconds, label and summary. Multiple guides can share an asset.
+- An article has `articleSections` with headings, paragraph text and optional examples or callouts. Use `sourceUrl` for the hardware reference and `keyTakeaways` for the summary.
+- `publishedOn` is optional. Keep the educational byline unless an author has supplied or signed off on a piece. The code examples illustrate principles using sample values.
+
+### `submissions` — the competition archive on `/submissions`
+
+[Archive entries](../data/content/submissions.json) identify the competition, season and rover. `date` can be the season year when there is no exact filing date. `projectRef` is the related project ID.
+
+- `SAR` records link to the team's System Acceptance Review at `reviewUrl`. `videoWarning` can flag flashing images. `source` carries a label and the URL of the official score sheet.
+- The URC `rubricScores` contain the review plus four field scores. Each is worth 100 points. `scoreSummary` shows the total out of 500. Review points and final standings are separate.
+- `Finals` entries cover competition outcomes, including the ARC results. Empty score, requirements and material lists hide their corresponding sections. The archive booklets are summaries created for the website.
+- `videoAsset` and `coverMedia` may refer to the local media library. The cover uses a chart or the overall result when there is no historical photograph.
+
+### `sponsors` — partnership options on `/sponsors`
+
+[Sponsor records](../data/content/sponsors.json) contain a published `contributionBand`, benefits, an array of deliverables, a `sourceUrl` and `placements`. Amounts are already formatted in BDT. The current options use `["chassis","arm"]` for Platinum, `["chassis"]` for Gold and `[]` for Silver or hardware. An empty array leaves the rover unbranded.
+
+The preview uses a device-local logo or name. Exact panel size, availability and agreements are confirmed with the team. The contact action opens a mail draft.
 
 ### `partners`
 
@@ -343,41 +377,6 @@ It reads `RESOURCES/` (camera originals, ~1.3 GB, **not committed**), writes
 responsive WebP ladders and MP4 renditions into `public/media/`, and emits the
 manifest. Sources are declared in `scripts/media-sources.mjs` — that file also
 carries every asset's id, alt text, caption, tags, and curation order.
-
-Each asset:
-
-```jsonc
-{
-  "id": "urc26-team-banner",
-  "collection": "urc",
-  "kind": "image",                   // or "video"
-  "order": 11,                       // curation order
-  "width": 4160, "height": 3120,
-  "aspectRatio": 1.33333,
-  "alt": "…",
-  "caption": "…",
-  "tags": ["urc", "competition", "crew", "hero"],
-  "blurDataUrl": "data:image/webp;base64,…",   // ~20px placeholder
-  "src": "/media/urc/urc26-team-banner-1600.webp",
-  "srcSet": "/media/urc/urc26-team-banner-480.webp 480w, …",  // ascending by width
-  "sources": [ /* video only: [{ height, url, type, bytes }] */ ],
-  "durationSeconds": 75.31            // video only
-}
-```
-
-If the backend serves media, keep `blurDataUrl`, `aspectRatio` and `srcSet` —
-they are what stop the page shifting as photography streams in.
-
-The manifest is imported straight into the client bundle, so every field it
-carries is downloaded by every visitor. Two things follow. A `variants` array
-is **not** emitted: it duplicated the ladder `srcSet` already encodes, for all
-117 assets, and nothing read it — `pickVariant` parses `srcSet` instead. The
-type still accepts `variants`, so a server may send it. And `srcSet` must be
-ordered ascending by width, because `pickVariant` relies on that rather than
-sorting at runtime.
-
-Running the script without `RESOURCES/` present leaves the committed manifest
-untouched, so a checkout that has only the derivatives still builds.
 
 ---
 

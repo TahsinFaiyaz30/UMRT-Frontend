@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "revision": "sponsors-2026-12-29",
+  "resource": "sponsors",
+  "records": [
+    {
+      "id": "platinum",
+      "tierCode": "A",
+      "name": "Platinum Partner",
+      "badge": "Principal partner",
+      "contributionBand": "BDT 5,00,000+",
+      "placements": [
+        "chassis",
+        "arm"
+      ],
+      "tagline": "Chassis and arm",
+      "description": "Put your name on the rover and meet the students who build it.",
+      "benefits": [
+        "Logo on AURION’s chassis and robotic arm",
+        "Team jersey placement at competitions",
+        "Joint media coverage and a campus recruitment opportunity"
+      ],
+      "deliverables": [
+        {
+          "label": "On the rover",
+          "value": "Chassis and manipulator"
+        },
+        {
+          "label": "On campus",
+          "value": "Recruitment and an opportunity to speak at a UIU event"
+        },
+        {
+          "label": "In public",
+          "value": "Team jerseys, interviews and joint posts"
+        }
+      ],
+      "sourceUrl": "https://uiumarsrover.org/sponsor/",
+      "liveryZone": {
+        "code": "ZONE-A",
+        "name": "Chassis and arm",
+        "visibility": "Illustrative rover placement"
+      },
+      "accentColor": "#ff6025",
+      "featured": true
+    },
+    {
+      "id": "gold",
+      "tierCode": "B",
+      "name": "Gold Sponsor",
+      "badge": "Major sponsor",
+      "contributionBand": "BDT 2,50,000+",
+      "placements": [
+        "chassis"
+      ],
+      "tagline": "Rover side panel",
+      "description": "Follow the team from a lab demonstration to the competition field.",
+      "benefits": [
+        "Rover side panel and team uniform placement",
+        "Recognition in review videos, on the team website and in press materials",
+        "Lab visits, demonstrations and introductions to graduating engineers"
+      ],
+      "deliverables": [
+        {
+          "label": "On the rover",
+          "value": "Side panel"
+        },
+        {
+          "label": "At UIU",
+          "value": "Rover demonstration and lab visit"
+        },
+        {
+          "label": "On screen",
+          "value": "Review videos and competition streams"
+        }
+      ],
+      "sourceUrl": "https://uiumarsrover.org/sponsor/",
+      "liveryZone": {
+        "code": "ZONE-A",
+        "name": "Rover side panel",
+        "visibility": "Illustrative rover placement"
+      },
+      "accentColor": "#ff6025",
+      "featured": false
+    },
+    {
+      "id": "silver",
+      "tierCode": "C",
+      "name": "Silver / In-Kind",
+      "badge": "Technical partner",
+      "contributionBand": "BDT 1,00,000+",
+      "placements": [],
+      "tagline": "Website credit or hardware",
+      "description": "Supply hardware or contribute funds to support the next build.",
+      "benefits": [
+        "Partner logo on the team website",
+        "Social media spotlight and acknowledgement in team publications",
+        "Invitation to the annual rover showcase"
+      ],
+      "deliverables": [
+        {
+          "label": "In kind",
+          "value": "Discuss the parts you can supply with the team"
+        },
+        {
+          "label": "In print",
+          "value": "Technical publications and competition booklets"
+        },
+        {
+          "label": "At UIU",
+          "value": "Annual rover showcase"
+        }
+      ],
+      "sourceUrl": "https://uiumarsrover.org/sponsor/",
+      "liveryZone": {
+        "code": "WEB",
+        "name": "Partner recognition online and in print",
+        "visibility": "Website and publications"
+      },
+      "accentColor": "#ff6025",
+      "featured": false
+    }
+  ]
+}

@@ -1,6 +1,9 @@
 /** Arrival starts after real preparation. Each mechanical event remains readable. */
 export const ORBIT_ARRIVAL_SECONDS = 8.8;
-export const SURFACE_ARRIVAL_SECONDS = 5.2;
+export const TOUCHDOWN_SECONDS = 3;
+export const DEPLOY_SECONDS = 3.4;
+export const HANDOFF_SECONDS = TOUCHDOWN_SECONDS + DEPLOY_SECONDS;
+export const SURFACE_ARRIVAL_SECONDS = HANDOFF_SECONDS + 1.3;
 export const MARS_REVEAL_MS = 300;
 export const SURFACE_INITIAL_RATE = 1.6;
 export const ENTRY_PLAYBACK_BEATS = [0, 1.1, 3.8, 5.4, 6.8, ORBIT_ARRIVAL_SECONDS] as const;
@@ -47,7 +50,7 @@ export function createEntryPlayback(sample: (time: number) => { physicalTime: nu
 export function surfacePlaybackTime(elapsedSeconds: number): number {
   if (Number.isNaN(elapsedSeconds) || elapsedSeconds <= 0) return 0;
   if (elapsedSeconds >= SURFACE_ARRIVAL_SECONDS) return 9.2;
-  if (elapsedSeconds < 3) return interpolate(elapsedSeconds, 0, 3, 0, 5, SURFACE_INITIAL_RATE, 0);
-  if (elapsedSeconds < 3.9) return interpolate(elapsedSeconds, 3, 3.9, 5, 7.4, 0, 1);
-  return interpolate(elapsedSeconds, 3.9, SURFACE_ARRIVAL_SECONDS, 7.4, 9.2, 1, 0);
+  if (elapsedSeconds < TOUCHDOWN_SECONDS) return interpolate(elapsedSeconds, 0, TOUCHDOWN_SECONDS, 0, 5, SURFACE_INITIAL_RATE, 0);
+  if (elapsedSeconds < HANDOFF_SECONDS) return interpolate(elapsedSeconds, TOUCHDOWN_SECONDS, HANDOFF_SECONDS, 5, 7.4, 0, 1);
+  return interpolate(elapsedSeconds, HANDOFF_SECONDS, SURFACE_ARRIVAL_SECONDS, 7.4, 9.2, 1, 0);
 }

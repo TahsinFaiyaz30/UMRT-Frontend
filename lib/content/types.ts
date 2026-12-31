@@ -125,7 +125,7 @@ export interface AchievementRecord {
   id: string;
   /** Display year. */
   year: string;
-  /** ISO date used for ordering; day precision is not always meaningful. */
+  /** ISO year, month, or day depending on the precision of the source. */
   date: string;
   title: string;
   category: AchievementCategory;
@@ -217,12 +217,6 @@ export interface PartnerRecord {
 
 /**
  * An engineering division/sub-team on /team/architecture and /team/core.
- *
- * Membership is an explicit id list rather than a match against
- * `CrewMember.unit` — renaming or restructuring a division then never
- * requires touching the (generated) crew roster. A backend is free to move
- * people between divisions, add a division, or retire one; the frontend only
- * ever renders whatever list of records it is given.
  */
 export interface DivisionRecord {
   id: string;
@@ -245,10 +239,7 @@ export interface DivisionRecord {
 }
 
 /**
- * One tier of the command structure on /team/leadership — e.g. "Faculty
- * Advisory Board" or "Command Nodes". The tier list itself is data: a backend
- * can rename a tier, reorder tiers, or add a new one (an "Alumni Board" tier,
- * say) without any frontend change.
+ * One tier of the command structure on /team/leadership.
  */
 export interface TeamTierRecord {
   id: string;
@@ -283,6 +274,179 @@ export interface CertificateRecord {
   description: string;
 }
 
+export type ProjectCategory =
+  | 'Rover Platform'
+  | 'Robotic Manipulator'
+  | 'Astrobiology Lab'
+  | 'Aerial & Autonomy';
+
+export type ProjectStatus =
+  | 'Aerial Assistant'
+  | 'Active Flagship'
+  | 'Team model'
+  | 'Field Proven'
+  | 'Subsystem Payload'
+  | 'R&D Prototype';
+
+export type ProjectCameraFocus =
+  | 'chassis'
+  | 'mobility'
+  | 'manipulator'
+  | 'avionics'
+  | 'science'
+  | 'aerial';
+
+/** One rover generation or R&D subsystem project on /projects. */
+export interface ProjectRecord {
+  id: string;
+  code: string;
+  name: string;
+  generation: string;
+  year: string;
+  status: ProjectStatus;
+  category: ProjectCategory;
+  tagline: string;
+  summary: string;
+  architectureNotes: string;
+  specs: { label: string; value: string }[];
+  telemetryMetrics?: {
+    mobility: number;
+    autonomy: number;
+    manipulation: number;
+    science: number;
+    comms: number;
+  };
+  innovations: string[];
+  materials: string[];
+  heroMedia?: MediaRef | null;
+  gallery?: MediaRef[];
+  cameraFocus: ProjectCameraFocus;
+  accentColor: string;
+  submissionRef?: string | null;
+  sourceUrl?: string;
+}
+
+export type LearningDomain =
+  | 'Autonomy & ROS 2'
+  | 'Mechanical & Kinematics'
+  | 'Electrical & Avionics'
+  | 'Astrobiology & Science'
+  | 'Mission Documentary';
+
+/** One video transmission or technical blog/article dispatch on /learning. */
+export interface LearningRecord {
+  id: string;
+  code: string;
+  kind: 'video' | 'article';
+  title: string;
+  subtitle: string;
+  domain: LearningDomain;
+  sysCode: string;
+  sourceUrl?: string;
+  publishedOn?: string;
+  durationOrReadTime: string;
+  author: {
+    name: string;
+    role: string;
+    crewId?: string;
+    portrait?: MediaRef | null;
+  };
+  summary: string;
+  tags: string[];
+  coverMedia?: MediaRef | null;
+  videoAsset?: MediaRef | null;
+  videoChapters?: {
+    time: string;
+    seconds: number;
+    label: string;
+    summary: string;
+  }[];
+  articleSections?: {
+    heading: string;
+    body: string;
+    codeBlock?: {
+      language: string;
+      caption: string;
+      snippet: string;
+    };
+    callout?: string;
+  }[];
+  keyTakeaways: string[];
+  featured?: boolean;
+}
+
+export type SubmissionGate = 'SAR' | 'CDR' | 'PDR' | 'FRR' | 'Finals';
+export type SubmissionCompetition = 'URC' | 'ARC' | 'ERC';
+
+/** A competition submission or a season result on /submissions. */
+export interface SubmissionRecord {
+  id: string;
+  code: string;
+  title: string;
+  competition: SubmissionCompetition;
+  competitionFull: string;
+  year: string;
+  date: string;
+  rover?: string;
+  projectRef?: string;
+  reviewUrl?: string;
+  videoWarning?: string;
+  source?: { label: string; url: string };
+  gate: SubmissionGate;
+  gateLabel: string;
+  status: string;
+  scoreSummary: string;
+  abstract: string;
+  rubricScores: {
+    subsystem: string;
+    score: number;
+    maxScore: number;
+    note: string;
+  }[];
+  complianceSpecs: {
+    label: string;
+    actual: string;
+    limit: string;
+    pass: boolean;
+  }[];
+  deliverableHighlights: string[];
+  dossierSections: {
+    code: string;
+    title: string;
+    summary: string;
+    metrics: string;
+  }[];
+  coverMedia?: MediaRef | null;
+  videoAsset?: MediaRef | null;
+  orbitalGateIndex: number;
+  featured?: boolean;
+}
+
+/** One commercial sponsorship tier and rover livery placement package on /sponsors. */
+export interface SponsorTierRecord {
+  id: string;
+  tierCode: string;
+  name: string;
+  badge: string;
+  contributionBand: string;
+  slotAvailability?: string;
+  sourceUrl?: string;
+  placements?: ('chassis' | 'arm')[];
+  liveryZone: {
+    code: string;
+    name: string;
+    dimensions?: string;
+    visibility: string;
+    coords?: [number, number, number];
+  };
+  tagline: string;
+  description: string;
+  benefits: string[];
+  deliverables: { label: string; value: string }[];
+  accentColor: string;
+  featured?: boolean;
+}
+
 /** Resource names accepted by the client. */
 export type ResourceName =
   | 'achievements'
@@ -293,6 +457,10 @@ export type ResourceName =
   | 'divisions'
   | 'teamTiers'
   | 'certificates'
+  | 'projects'
+  | 'learning'
+  | 'submissions'
+  | 'sponsors'
   | 'media';
 
 export interface ResourceMap {
@@ -304,5 +472,9 @@ export interface ResourceMap {
   divisions: DivisionRecord;
   teamTiers: TeamTierRecord;
   certificates: CertificateRecord;
+  projects: ProjectRecord;
+  learning: LearningRecord;
+  submissions: SubmissionRecord;
+  sponsors: SponsorTierRecord;
   media: MediaAsset;
 }

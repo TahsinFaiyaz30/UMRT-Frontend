@@ -1,9 +1,11 @@
 'use client';
 
+import { entrySound } from '@/lib/motionSound';
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { createEntryVehicle } from './flight/entryVehicle';
+import { enlargement, landingYaw } from '@/lib/landerLayout';
 import { createTransitWorld, MARS_RADIUS } from './flight/transitWorld';
 import { prepareFlightShaders } from './flight/prepareFlightShaders';
 import { sampleEntryFilm, type EntryFilmSample } from './flight/entryTrajectory';
@@ -36,12 +38,13 @@ const entryPlaybackTime = createEntryPlayback(sampleEntryFilm);
 export function FlightScene(props: FlightSceneProps) {
   const { scene, camera, gl, invalidate } = useThree();
   const { report, surface } = useRouteFlight();
+  const audioStage = useRef<EntryFilmSample['stage']>('coast');
   const latest = useRef(props); latest.current = props;
   const film = useRef<Film | null>(null);
   const { destination } = props;
   useEffect(() => {
     const abort = new AbortController();
-    const vehicle = createEntryVehicle(), world = createTransitWorld(destination === 'mars');
+    const vehicle = createEntryVehicle(destination === 'mars' ? enlargement : 1), world = createTransitWorld(destination === 'mars');
     const key = new THREE.DirectionalLight('#fff1df', 3.2); key.position.set(-18, 24, 14);
     const fill = new THREE.HemisphereLight('#bcc9df', '#28180e', .7);
     scene.add(world.group, vehicle.group, key, fill);
@@ -86,7 +89,10 @@ export function FlightScene(props: FlightSceneProps) {
     void import('./flight/flightModels').then(async ({ createFlightModels }) => {
       if (abort.signal.aborted) return;
       models = createFlightModels();
-      models.ship.scale.setScalar(.65); models.ship.visible = false;
+      // The shield is rotationally symmetric. Align the enclosed payload's
+      // ramp axis with the final terrain camera before releasing the shell.
+      models.ship.rotation.y = landingYaw + .28;
+      models.ship.visible = false;
       current.vehicle.landerMount.add(models.ship);
       await models.prepare(abort.signal);
       if (!abort.signal.aborted) await prepareFlightShaders(gl, models.ship, camera, scene, abort.signal);
@@ -116,6 +122,10 @@ export function FlightScene(props: FlightSceneProps) {
     const travel = options.reducedMotion ? 0 : f.coast + (f.started ? 10 * f.time : 0);
     f.world.grains.visible = !entering || sample.altitude > 80000;
     f.world.update(travel);
+    if (entering) {
+      entrySound(sample, audioStage.current);
+      audioStage.current = sample.stage;
+    }
     const ship = f.vehicle.group;
     ship.position.set(0, 0, -travel);
     if (entering) {

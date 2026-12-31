@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { SoundSwitch } from '@/components/sound/Soundscape';
 import { usePathname } from 'next/navigation';
 import { flightState, isFlightControlTarget } from './spaceFlightState';
 
@@ -132,6 +133,7 @@ export function CinematicObservationHUD() {
               </div>
             </div>
             <div className="observation-controls">
+              <SoundSwitch />
               <button
                 type="button"
                 className="observation-exit-btn observation-drift-btn"
@@ -152,7 +154,7 @@ export function CinematicObservationHUD() {
           <div className="observation-hud-bottom">
             <div className="observation-dock" role="toolbar" aria-label="Flight and camera controls">
               <div className="observation-destinations" aria-label="Journey destinations">
-                <button type="button" className="observation-step-btn" onClick={() => visit(flightState.sectorIndex - 1)} disabled={telemetry.sector <= 1} aria-label="Previous destination">←</button>
+                <button data-foley type="button" className="observation-step-btn" onClick={() => visit(flightState.sectorIndex - 1)} disabled={telemetry.sector <= 1} aria-label="Previous destination">←</button>
                 <label className="observation-select-group">
                   <span className="observation-tag">EXPLORE</span>
                   <div className="observation-select-wrap">
@@ -162,7 +164,7 @@ export function CinematicObservationHUD() {
                     </select>
                   </div>
                 </label>
-                <button type="button" className="observation-step-btn" onClick={() => visit(flightState.sectorIndex + 1)} aria-label="Next destination">→</button>
+                <button data-foley type="button" className="observation-step-btn" onClick={() => visit(flightState.sectorIndex + 1)} aria-label="Next destination">→</button>
               </div>
 
               {telemetry.sector === 10 && (

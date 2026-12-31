@@ -1,313 +1,240 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { directNavLinks, megaMenus } from './megaMenuConfig';
-import { MegaMenuPanel, navigateWithHashSupport } from './MegaMenuPanel';
-import { ChevronDownIcon, CubeIcon, IconByName } from './NavbarIcons';
-import { useMegaMenu } from './useMegaMenu';
-
-function isMenuRouteActive(menuId: string, pathname: string | null): boolean {
-  if (!pathname) return false;
-  if (menuId === 'rover') return pathname === '/';
-  if (menuId === 'team') return pathname.startsWith('/team');
-  if (menuId === 'achievements') return pathname.startsWith('/achievements');
-  return false;
-}
+import { usePathname } from 'next/navigation';
+import { SoundSwitch } from '../sound/Soundscape';
+import { menus, links } from './megaMenuConfig';
+import { IconByName, ChevronDownIcon, CubeIcon } from './NavbarIcons';
+import s from './Navbar.module.css';
 
 export function PremiumNavbar() {
-  const pathname = usePathname();
-  const router = useRouter();
-  const [scrolled, setScrolled] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [mobileSection, setMobileSection] = useState<string | null>('rover');
-
-  const {
-    activeId,
-    mounted,
-    isOpen,
-    onTriggerEnter,
-    onTriggerLeave,
-    onPanelEnter,
-    onPanelLeave,
-    onToggle,
-    onCloseNow,
-  } = useMegaMenu({ openDelayMs: 85, closeDelayMs: 220 });
-
+  const path = usePathname();
+  const [panel, show] = useState(-1);
+  const [mobile, toggle] = useState(false);
+  const [solid, shade] = useState(false);
+  const header = useRef<HTMLElement>(null);
+  const menu = useRef<HTMLButtonElement>(null);
+  const timer = useRef(0);
+  const pin = useRef(-1);
+  function clear() {
+    window.clearTimeout(timer.current);
+  }
+  const close = useCallback(() => {
+    clear();
+    pin.current = -1;
+    show(-1);
+    toggle(false);
+  }, []);
+  function hover(i: number) {
+    clear();
+    if (mobile || !matchMedia('(hover:hover) and (pointer:fine)').matches) return;
+    timer.current = window.setTimeout(
+      () => {
+        pin.current = -1;
+        show(i);
+      },
+      panel === -1 ? 105 : 60,
+    );
+  }
+  function leave() {
+    clear();
+    if (!mobile) timer.current = window.setTimeout(close, 175);
+  }
   useEffect(() => {
-    onCloseNow();
-    setMobileOpen(false);
-  }, [pathname, onCloseNow]);
-
-  useEffect(() => {
-    const onScroll = () => {
-      setScrolled(window.scrollY > 16);
+    const scroll = () => shade(scrollY > 14);
+    const outside = (e: PointerEvent | FocusEvent) => {
+      if (!header.current?.contains(e.target as Node)) close();
     };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMobileOpen(false);
-        onCloseNow();
-      }
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('keydown', onKey);
+    const resize = () => close();
+    const large = matchMedia('(min-width: 981px)');
+    scroll();
+    large.addEventListener('change', resize);
+    window.addEventListener('scroll', scroll, { passive: true });
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    window.addEventListener('popstate', close);
     return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('keydown', onKey);
+      clear();
+      large.removeEventListener('change', resize);
+      window.removeEventListener('scroll', scroll);
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+      window.removeEventListener('popstate', close);
     };
-  }, [onCloseNow]);
-
-  const closeAll = () => {
-    onCloseNow();
-    setMobileOpen(false);
-  };
-
+  }, [close]);
+  useEffect(() => {
+    if (!mobile) return;
+    const old = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = old;
+    };
+  }, [mobile]);
+  function navigate(event: MouseEvent<HTMLAnchorElement>, href: string) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    close();
+    const [page, hash] = href.split('#');
+    if (page !== location.pathname || !hash) return;
+    event.preventDefault();
+    if (location.hash !== '#' + hash) history.pushState(null, '', href);
+    requestAnimationFrame(() => {
+      if (
+        window.dispatchEvent(new CustomEvent('umrt:navigate-hash', { cancelable: true, detail: { hash } }))
+      ) {
+        const el = document.getElementById(hash);
+        if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 80, behavior: 'smooth' });
+      }
+    });
+  }
+  const anchor = (href: string) => ({
+    href,
+    prefetch: false as const,
+    onClick: (e: MouseEvent<HTMLAnchorElement>) => navigate(e, href),
+    'aria-current': path === href ? ('page' as const) : undefined,
+  });
+  const expanded = mobile || panel >= 0;
   return (
-    <header
-      className="umrt-nav"
-      data-scrolled={scrolled}
-      data-open={mobileOpen}
-      data-mega-open={Boolean(activeId)}
-    >
-      <div className="umrt-nav-inner">
-        <Link
-          prefetch={false}
-          href="/"
-          className="umrt-brand"
-          aria-label="UMRT home"
-          onMouseEnter={onCloseNow}
-          onClick={(e) => navigateWithHashSupport(e, '/#hero_intro', closeAll)}
-        >
-          <Image
-            className="umrt-brand-logo"
-            src="/umrt_logo.png"
-            alt=""
-            width={44}
-            height={44}
-            sizes="44px"
-            priority
-          />
-          <span className="umrt-brand-copy">
-            <strong>UMRT</strong>
-            <small>UIU MARS ROVER TEAM</small>
-          </span>
-        </Link>
-
-        {/* Unity.com-style center navigation bar with per-item mega-menu triggers */}
-        <nav className="umrt-nav-links" aria-label="Primary navigation">
-          {megaMenus.map((menu) => {
-            const open = isOpen(menu.id);
-            const routeActive = isMenuRouteActive(menu.id, pathname);
-            return (
-              <div
-                key={menu.id}
-                className="umrt-nav-trigger-wrap"
-                onMouseEnter={() => onTriggerEnter(menu.id)}
-                onMouseLeave={onTriggerLeave}
-              >
-                <button
-                  type="button"
-                  className="umrt-nav-trigger"
-                  data-open={open ? 'true' : 'false'}
-                  data-route-active={routeActive ? 'true' : 'false'}
-                  aria-haspopup="true"
-                  aria-expanded={open}
-                  onFocus={() => onTriggerEnter(menu.id)}
-                  onClick={(e) => {
-                    if (open) {
-                      closeAll();
-                      const hashIndex = menu.href.indexOf('#');
-                      const targetPath = hashIndex >= 0 ? (menu.href.slice(0, hashIndex) || '/') : menu.href;
-                      if (hashIndex >= 0 && window.location.pathname === targetPath) {
-                        navigateWithHashSupport(
-                          e as unknown as React.MouseEvent<HTMLAnchorElement>,
-                          menu.href,
-                        );
-                      } else {
-                        router.push(menu.href);
-                      }
-                    } else {
-                      onToggle(menu.id);
-                    }
-                  }}
-                >
-                  <span>{menu.triggerLabel}</span>
-                  <ChevronDownIcon className="umrt-nav-chevron" aria-hidden="true" />
-                </button>
-              </div>
-            );
-          })}
-
-          {directNavLinks.map((link) => {
-            const routeActive = pathname?.startsWith(link.href) ?? false;
-            return (
-              <Link
-                prefetch={false}
-                key={link.id}
-                href={link.href}
-                className="umrt-nav-direct-link"
-                data-route-active={routeActive ? 'true' : 'false'}
-                onMouseEnter={onCloseNow}
-                onFocus={onCloseNow}
-                onClick={closeAll}
-              >
-                {link.label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Right-hand utility & primary CTA zone */}
-        <div className="umrt-nav-right" onMouseEnter={onCloseNow}>
-          <Link
-            prefetch={false}
-            href="/#free_explore_unlock"
-            className="umrt-nav-lab-link"
-            onClick={(e) => navigateWithHashSupport(e, '/#free_explore_unlock', closeAll)}
-          >
-            <CubeIcon className="umrt-nav-lab-icon" aria-hidden="true" />
-            <span>3D LAB</span>
-          </Link>
-
-          <Link
-            prefetch={false}
-            href="/join"
-            className="umrt-nav-action"
-            data-route-active={pathname?.startsWith('/join') ? 'true' : 'false'}
-            onClick={closeAll}
-          >
-            JOIN US <span>↗</span>
-          </Link>
-        </div>
-
-        <button
-          type="button"
-          className="umrt-menu-toggle"
-          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          aria-expanded={mobileOpen}
-          aria-controls="umrt-mobile-navigation"
-          onClick={() => {
-            onCloseNow();
-            setMobileOpen((value) => !value);
-          }}
-        >
-          <span />
-        </button>
-      </div>
-
-      {/* Per-tab Mega-Menu Viewport */}
-      <div className="umrt-mega-viewport" data-active={Boolean(activeId)}>
-        {megaMenus.map((menu) => (
-          <MegaMenuPanel
-            key={menu.id}
-            menu={menu}
-            mounted={mounted && activeId === menu.id}
-            onPanelEnter={onPanelEnter}
-            onPanelLeave={onPanelLeave}
-            onNavigate={closeAll}
-          />
-        ))}
-      </div>
-
-      {/* Unity-style Accordion Mobile Navigation Drawer */}
-      <nav
-        id="umrt-mobile-navigation"
-        className="umrt-mobile-panel"
-        aria-label="Mobile navigation"
-        aria-hidden={!mobileOpen}
-        inert={!mobileOpen ? true : undefined}
-        data-lenis-prevent
+    <>
+      {expanded && <div className={s.scrim} aria-hidden onPointerDown={close} />}
+      <header
+        ref={header}
+        className={'umrt-nav ' + s.nav}
+        data-instrument
+        data-solid={solid || expanded}
+        data-open={mobile}
+        onPointerLeave={leave}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            const el = mobile
+              ? menu.current
+              : header.current?.querySelectorAll<HTMLButtonElement>('[data-category]')[panel];
+            close();
+            el?.focus();
+          }
+        }}
       >
-        <div className="umrt-mobile-accordion">
-          {megaMenus.map((menu) => {
-            const expanded = mobileSection === menu.id;
-            return (
-              <div
-                key={menu.id}
-                className="umrt-mobile-group"
-                data-expanded={expanded ? 'true' : 'false'}
-              >
-                <button
-                  type="button"
-                  className="umrt-mobile-group-trigger"
-                  aria-expanded={expanded}
-                  onClick={() => setMobileSection(expanded ? null : menu.id)}
-                >
-                  <span className="umrt-mobile-group-label">
-                    {menu.triggerIcon ? (
-                      <IconByName name={menu.triggerIcon} className="umrt-mobile-group-icon" />
-                    ) : null}
-                    <b>{menu.triggerLabel}</b>
-                  </span>
-                  <ChevronDownIcon className="umrt-mobile-group-chevron" aria-hidden="true" />
-                </button>
-
-                {expanded ? (
-                  <div className="umrt-mobile-group-body">
-                    {menu.groups.map((group) => (
-                      <div key={group.heading} className="umrt-mobile-subgroup">
-                        <span className="umrt-mobile-subheading">{group.heading}</span>
-                        {group.links.map((link) => (
-                          <Link
-                            prefetch={false}
-                            key={link.label}
-                            href={link.href}
-                            className="umrt-mobile-sublink"
-                            onClick={(e) => navigateWithHashSupport(e, link.href, closeAll)}
-                          >
-                            <div>
-                              <strong>{link.label}</strong>
-                              {link.badge ? <em>{link.badge}</em> : null}
-                            </div>
-                            {link.description ? <small>{link.description}</small> : null}
-                          </Link>
-                        ))}
-                      </div>
-                    ))}
+        <div className={s.row}>
+          <Link
+            href="/"
+            prefetch={false}
+            className={s.brand}
+            aria-label="UMRT home"
+            onClick={(e) => navigate(e, '/#hero_intro')}
+            onPointerEnter={() => hover(-1)}
+          >
+            <Image src="/umrt_logo.png" alt="" width={46} height={46} priority />
+            <strong>UMRT</strong>
+          </Link>
+          <nav aria-label="Main navigation" id="umrt-links" className={s.links} data-lenis-prevent>
+            {menus.map(({ label, columns, feature: [title, url, image] }, i) => {
+              const open = panel === i;
+              const active =
+                i === 0
+                  ? path === '/' || path === '/projects'
+                  : i === 1
+                    ? ['/achievements', '/submissions'].includes(path)
+                    : path.startsWith('/team') || path === '/certificates';
+              return (
+                <div className={s.category} key={label} onPointerEnter={() => hover(i)}>
+                  <button
+                    data-category
+                    data-current={active}
+                    aria-expanded={open}
+                    aria-controls={'category-' + i}
+                    onClick={() => {
+                      clear();
+                      const next = open && (mobile || pin.current === i) ? -1 : i;
+                      pin.current = next;
+                      show(next);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        clear();
+                        show(i);
+                        requestAnimationFrame(() =>
+                          document.querySelector<HTMLAnchorElement>('#category-' + i + ' a')?.focus(),
+                        );
+                      }
+                    }}
+                  >
+                    {label}
+                    <ChevronDownIcon />
+                  </button>
+                  <div id={'category-' + i} className={s.panel} hidden={!open} onPointerEnter={clear}>
+                    <div className={s.inside}>
+                      {columns.map(([heading, items]) => (
+                        <section key={heading}>
+                          <h2>{heading}</h2>
+                          {items.map(([text, href, icon, description]) => (
+                            <Link key={text} {...anchor(href)}>
+                              <IconByName name={icon} className={s.glyph} />
+                              <div>
+                                {text}
+                                <small>{description}</small>
+                              </div>
+                            </Link>
+                          ))}
+                        </section>
+                      ))}
+                      {open && (
+                        <Link className={s.feature} {...anchor(url)}>
+                          <Image
+                            src={'/media/urc/' + image + '-480.webp'}
+                            alt=""
+                            width={480}
+                            height={294}
+                            unoptimized
+                          />
+                          <div>
+                            {title} <span>↗</span>
+                          </div>
+                        </Link>
+                      )}
+                    </div>
                   </div>
-                ) : null}
-              </div>
-            );
-          })}
-
-          {directNavLinks.map((link) => (
-            <Link
-              prefetch={false}
-              key={link.id}
-              href={link.href}
-              className="umrt-mobile-direct-link"
-              onClick={closeAll}
-            >
-              <span>{link.label}</span>
-              <i aria-hidden="true">→</i>
+                </div>
+              );
+            })}
+            {links.map(([label, href]) => (
+              <Link {...anchor(href)} key={href} onPointerEnter={() => hover(-1)} onFocus={() => show(-1)}>
+                {label}
+              </Link>
+            ))}
+            <Link {...anchor('/#free_explore_unlock')} className={s.mobileLab}>
+              3D Lab ↗
             </Link>
-          ))}
+          </nav>
+          <div className={s.right} onPointerEnter={() => hover(-1)}>
+            <SoundSwitch />
+            <Link {...anchor('/#free_explore_unlock')} className={s.lab}>
+              <CubeIcon />
+              3D Lab
+            </Link>
+            <Link {...anchor('/join')} className={s.join}>
+              Join us <span>↗</span>
+            </Link>
+            <button
+              ref={menu}
+              aria-label={mobile ? 'Close navigation menu' : 'Open navigation menu'}
+              className={s.menu}
+              onClick={() => {
+                close();
+                toggle(!mobile);
+              }}
+              aria-controls="umrt-links"
+              aria-expanded={mobile}
+            >
+              <i />
+              <i />
+            </button>
+          </div>
         </div>
-
-        <div className="umrt-mobile-cta-row">
-          <Link
-            prefetch={false}
-            href="/#free_explore_unlock"
-            className="umrt-mobile-cta-secondary"
-            onClick={(e) => navigateWithHashSupport(e, '/#free_explore_unlock', closeAll)}
-          >
-            3D Rover Lab
-          </Link>
-          <Link
-            prefetch={false}
-            href="/join"
-            className="umrt-mobile-cta-primary"
-            onClick={closeAll}
-          >
-            Join UMRT <span>↗</span>
-          </Link>
-        </div>
-      </nav>
-    </header>
+      </header>
+    </>
   );
 }
-
 export default PremiumNavbar;

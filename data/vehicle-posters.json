@@ -1,0 +1,152 @@
+[
+  {
+    "id": "model-aurion",
+    "collection": "model-previews",
+    "kind": "image",
+    "width": 1100,
+    "height": 800,
+    "aspectRatio": 1.375,
+    "alt": "3D view of AURION · Generation V.",
+    "tags": [
+      "model-preview"
+    ],
+    "blurDataUrl": "data:image/gif;base64,R0lGODlhAQABAIAAACgmJAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==",
+    "src": "/models/rovers/posters/aurion.jpg",
+    "srcSet": "/models/rovers/posters/aurion.jpg 1100w"
+  },
+  {
+    "id": "model-axios",
+    "collection": "model-previews",
+    "kind": "image",
+    "width": 1100,
+    "height": 800,
+    "aspectRatio": 1.375,
+    "alt": "3D view of AXIOS · Generation IV.",
+    "tags": [
+      "model-preview"
+    ],
+    "blurDataUrl": "data:image/gif;base64,R0lGODlhAQABAIAAACgmJAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==",
+    "src": "/models/rovers/posters/axios.jpg",
+    "srcSet": "/models/rovers/posters/axios.jpg 1100w"
+  },
+  {
+    "id": "model-yggdrasil",
+    "collection": "model-previews",
+    "kind": "image",
+    "width": 1100,
+    "height": 800,
+    "aspectRatio": 1.375,
+    "alt": "3D view of YGGDRASIL · Generation III.",
+    "tags": [
+      "model-preview"
+    ],
+    "blurDataUrl": "data:image/gif;base64,R0lGODlhAQABAIAAACgmJAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==",
+    "src": "/models/rovers/posters/yggdrasil.jpg",
+    "srcSet": "/models/rovers/posters/yggdrasil.jpg 1100w"
+  },
+  {
+    "id": "model-telos",
+    "collection": "model-previews",
+    "kind": "image",
+    "width": 1100,
+    "height": 800,
+    "aspectRatio": 1.375,
+    "alt": "3D view of TELOS · Generation II.",
+    "tags": [
+      "model-preview"
+    ],
+    "blurDataUrl": "data:image/gif;base64,R0lGODlhAQABAIAAACgmJAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==",
+    "src": "/models/rovers/posters/telos.jpg",
+    "srcSet": "/models/rovers/posters/telos.jpg 1100w"
+  },
+  {
+    "id": "model-maven",
+    "collection": "model-previews",
+    "kind": "image",
+    "width": 1100,
+    "height": 800,
+    "aspectRatio": 1.375,
+    "alt": "3D view of MAVEN · Generation I.",
+    "tags": [
+      "model-preview"
+    ],
+    "blurDataUrl": "data:image/gif;base64,R0lGODlhAQABAIAAACgmJAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==",
+    "src": "/models/rovers/posters/maven.jpg",
+    "srcSet": "/models/rovers/posters/maven.jpg 1100w"
+  },
+  {
+    "id": "model-maarc",
+    "collection": "model-previews",
+    "kind": "image",
+    "width": 1100,
+    "height": 800,
+    "aspectRatio": 1.375,
+    "alt": "3D view of MAARC · Aerial assistant II.",
+    "tags": [
+      "model-preview"
+    ],
+    "blurDataUrl": "data:image/gif;base64,R0lGODlhAQABAIAAACgmJAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==",
+    "src": "/models/rovers/posters/maarc.jpg",
+    "srcSet": "/models/rovers/posters/maarc.jpg 1100w"
+  },
+  {
+    "id": "model-icarus",
+    "collection": "model-previews",
+    "kind": "image",
+    "width": 1100,
+    "height": 800,
+    "aspectRatio": 1.375,
+    "alt": "3D view of ICARUS · Aerial assistant I.",
+    "tags": [
+      "model-preview"
+    ],
+    "blurDataUrl": "data:image/gif;base64,R0lGODlhAQABAIAAACgmJAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==",
+    "src": "/models/rovers/posters/icarus.jpg",
+    "srcSet": "/models/rovers/posters/icarus.jpg 1100w"
+  },
+  {
+    "id": "model-arm",
+    "collection": "model-previews",
+    "kind": "image",
+    "width": 1100,
+    "height": 800,
+    "aspectRatio": 1.375,
+    "alt": "3D view of AURION · Robotic arm.",
+    "tags": [
+      "model-preview"
+    ],
+    "blurDataUrl": "data:image/gif;base64,R0lGODlhAQABAIAAACgmJAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==",
+    "src": "/models/rovers/posters/arm.jpg",
+    "srcSet": "/models/rovers/posters/arm.jpg 1100w"
+  },
+  {
+    "id": "model-lab",
+    "collection": "model-previews",
+    "kind": "image",
+    "width": 1100,
+    "height": 800,
+    "aspectRatio": 1.375,
+    "alt": "3D view of AURION · Soil laboratory.",
+    "tags": [
+      "model-preview"
+    ],
+    "blurDataUrl": "data:image/gif;base64,R0lGODlhAQABAIAAACgmJAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==",
+    "src": "/models/rovers/posters/lab.jpg",
+    "srcSet": "/models/rovers/posters/lab.jpg 1100w"
+  },
+  {
+    "id": "model-telos2",
+    "collection": "model-previews",
+    "kind": "image",
+    "width": 1100,
+    "height": 800,
+    "aspectRatio": 1.375,
+    "alt": "TELOS 2 with the wide gripper and mast.",
+    "tags": [
+      "model-preview"
+    ],
+    "blurDataUrl": "data:image/gif;base64,R0lGODlhAQABAIAAACgmJAAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==",
+    "src": "/models/rovers/posters/telos2.jpg",
+    "srcSet": "/models/rovers/posters/telos2.jpg 1100w"
+  }
+]

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { useFrame, useThree } from '@react-three/fiber';
+import { audible } from '@/lib/sound';
 import * as THREE from 'three';
 import { useRouteFlight } from '@/components/navigation/RouteFlightContext';
 import { createEncounter } from './encounterCatalog';
@@ -257,6 +258,12 @@ export function SpaceFlightRig() {
     }
     if (observing && flightState.requestedSector !== null) {
       const sector = Math.max(0, Math.floor(flightState.requestedSector));
+      const jump = sector - flightState.sectorIndex;
+      if (jump) {
+        // A tactile selector inside the observatory. Passive passage stays silent.
+        audible()?.play('sector', 'switch', 0.105 + 0.009 * Math.min(6, Math.abs(jump)),
+          Math.sign(jump) * 0.33, 0.96, 6300);
+      }
       flightState.requestedSector = null;
       // Begin inside the quiet approach corridor. Streaming retains control of
       // forward travel until this destination's maps and shaders are ready.
@@ -291,7 +298,8 @@ export function SpaceFlightRig() {
       pointerTarget.current.set(0, 0);
     }
     const distance = flightState.distance;
-    flightState.sectorIndex = Math.floor(distance / SECTOR_LENGTH);
+    const sector = Math.floor(distance / SECTOR_LENGTH);
+    flightState.sectorIndex = sector;
 
     const cameraDistance = cameraTravelDistance(distance);
     const worldDistance = travelWorldDistance(cameraDistance);

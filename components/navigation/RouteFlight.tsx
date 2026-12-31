@@ -1,4 +1,5 @@
 'use client';
+import { SoundSwitch } from '../sound/Soundscape';
 
 import { usePathname } from 'next/navigation';
 import dynamic from 'next/dynamic';
@@ -12,16 +13,26 @@ import type { Mesh } from 'three';
 const FlightCanvas = dynamic(() => import('./FlightCanvas'), { ssr: false });
 const stageLabels: Record<string, string> = {
   cruise: 'Coasting through space', approach: 'Destination in sight', descent: 'Powered descent',
-  touchdown: 'Touchdown confirmed', arrived: 'Arrival complete',
+  touchdown: 'Touchdown confirmed', deploying: 'Deploying solar arrays', ramp: 'Lowering rover ramp', arrived: 'Arrival complete',
   handoff: 'Welcome to Mars',
   entry: 'Atmospheric entry', parachute: 'Parachute descent', shield: 'Heat shield separation', powered: 'Powered descent',
 };
 
+function shouldSkipLoader(path: string): boolean {
+  return (
+    path.startsWith('/projects') ||
+    path.startsWith('/learning') ||
+    path.startsWith('/submissions') ||
+    path.startsWith('/sponsors')
+  );
+}
+
 function FlightSession({ path, children }: { path: string; children: ReactNode }) {
+  const skip = shouldSkipLoader(path);
   const route = useMemo(() => routeFlight(path), [path]);
   const [reports, setReports] = useState<Record<string, boolean>>({});
-  const [documentReady, setDocumentReady] = useState(false);
-  const [visible, setVisible] = useState(true);
+  const [documentReady, setDocumentReady] = useState(skip);
+  const [visible, setVisible] = useState(!skip);
   const [exiting, setExiting] = useState(false);
   const [reduced, setReduced] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -48,6 +59,7 @@ function FlightSession({ path, children }: { path: string; children: ReactNode }
   }, [finish]);
 
   useEffect(() => {
+    if (skip) return undefined;
     let cancelled = false;
     let frame = 0;
     const media = matchMedia('(prefers-reduced-motion: reduce)');
@@ -66,7 +78,7 @@ function FlightSession({ path, children }: { path: string; children: ReactNode }
       clearTimeout(slowTimer);
       media.removeEventListener('change', update);
     };
-  }, []);
+  }, [skip]);
 
   useLayoutEffect(() => {
     if (!visible) return;
@@ -117,6 +129,7 @@ function FlightSession({ path, children }: { path: string; children: ReactNode }
           {!nativeSpace && !failed && orbitVisible && <div className="route-flight-viewport"><FlightCanvas destination={route.destination} ready={ready} reducedMotion={reduced} onComplete={finish} onStage={setStage} onFailure={fail} onSurface={surface} /></div>}
           <div className="route-flight-shade" aria-hidden="true" />
           <div className="route-flight-handoff" aria-hidden="true" />
+          <SoundSwitch flight />
           <div className="route-flight-top" aria-hidden="true"><span>UMRT / TRANSIT</span><span>{route.label}</span></div>
           <div className="route-flight-status" role="status" aria-live="polite" aria-atomic="true">
             <span>{failed ? 'Flight visual unavailable' : stageLabels[stage] ?? stageLabels.cruise}</span>

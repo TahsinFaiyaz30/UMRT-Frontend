@@ -1,5 +1,6 @@
 'use client';
 
+import {useExpedition} from '../expedition/Expedition';
 import {
   useCallback,
   useEffect,
@@ -22,6 +23,7 @@ import {
   useSolarCalibrationSettings,
   type MarsSunCoordinates,
 } from '@/lib/solarCalibration';
+import { audible } from '@/lib/sound';
 import styles from './SolarCalibrationPanel.module.css';
 
 type RangeControlProps = {
@@ -103,6 +105,7 @@ export function SolarCalibrationPanel({
   className = '',
   defaultOpen = false,
 }: SolarCalibrationPanelProps) {
+  const mission=useExpedition();
   const settings = useSolarCalibrationSettings();
   const [open, setOpen] = useState(defaultOpen);
   const [automaticPosition, setAutomaticPosition] = useState<MarsSunCoordinates>({
@@ -111,6 +114,7 @@ export function SolarCalibrationPanel({
     localSolarTimeHours: 5,
   });
   const activePointer = useRef<number | null>(null);
+  const lastSolarStep = useRef(-1);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
   const instructionId = useId();
@@ -180,6 +184,11 @@ export function SolarCalibrationPanel({
     }
 
     const clampedMagnitude = Math.min(1, magnitude);
+    const step = Math.round(clampedMagnitude * 6) * 24 + Math.round(Math.atan2(x, -y) * 10 / Math.PI);
+    if (step !== lastSolarStep.current) {
+      audible()?.play('solar', 'detent', 0.047 + 0.015 * clampedMagnitude, x * 0.4, 0.98, 6250, 0.14);
+      lastSolarStep.current = step;
+    }
     setSolarCalibrationSettings({
       azimuth: Math.atan2(x, -y) * 180 / Math.PI,
       elevation: (1 - clampedMagnitude) * 90,
@@ -253,8 +262,12 @@ export function SolarCalibrationPanel({
       onTouchStart={stopPropagation}
       onWheel={stopPropagation}
     >
-      <button
-        ref={toggleRef}
+      <div className={styles.tabs}>
+        <button type="button" onClick={mission.open} className={styles.fleet} aria-label="Change rover">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M3 10l9-5 9 5-9 5zM3 14l9 5 9-5"/></svg>
+        <span className={styles.toggleLabel}>FLEET</span></button>
+        <button type="button" onClick={mission.drive} className={styles.drive} aria-label="Drive on Mars"><svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg><span className={styles.toggleLabel}>DRIVE</span></button>
+        <button ref={toggleRef}
         className={styles.toggle}
         type="button"
         aria-controls={panelId}
@@ -267,8 +280,7 @@ export function SolarCalibrationPanel({
         <span className={styles.toggleChevron} aria-hidden="true">{open ? '›' : '‹'}</span>
       </button>
 
-      <section
-        id={panelId}
+      </div><section id={panelId}
         className={styles.panel}
         aria-hidden={!open}
         inert={!open}

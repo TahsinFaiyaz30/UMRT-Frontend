@@ -6,20 +6,16 @@ import type {
   CollectionResponse,
   CrewMember,
   EventRecord,
+  LearningRecord,
   PartnerRecord,
+  ProjectRecord,
   ResourceMap,
   ResourceName,
+  SubmissionRecord,
 } from './types';
 
 /**
  * The single door between the UI and its content.
- *
- * Two backends sit behind it:
- *   - the static adapter in `local.ts` (default), and
- *   - a real HTTP server, enabled by setting NEXT_PUBLIC_UMRT_CONTENT_API.
- *
- * Both return the same envelope, so no component knows which is in play. See
- * `docs/CONTENT_API.md` for the endpoint contract.
  */
 
 const API_BASE = (process.env.NEXT_PUBLIC_UMRT_CONTENT_API ?? '').replace(/\/$/, '');
@@ -49,11 +45,6 @@ function buildUrl(resource: ResourceName, query: CollectionQuery) {
   return url.toString();
 }
 
-/**
- * A server we do not control can return anything. Rather than trusting the
- * envelope, rebuild it from whatever arrived — a missing `page` block must
- * degrade to "one page, no more data" instead of throwing inside a render.
- */
 function normalizeResponse<R extends ResourceName>(
   resource: R,
   payload: unknown,
@@ -89,7 +80,7 @@ function normalizeResponse<R extends ResourceName>(
  * here, once, against the local manifest — a remote record that already
  * carries a resolved asset passes through untouched.
  */
-function hydrateMedia<R extends ResourceName>(
+export function hydrateMedia<R extends ResourceName>(
   resource: R,
   records: ResourceMap[R][],
 ): ResourceMap[R][] {
@@ -119,6 +110,34 @@ function hydrateMedia<R extends ResourceName>(
     return (records as PartnerRecord[]).map((record) => ({
       ...record,
       mark: resolveMediaRef(record.mark),
+    })) as ResourceMap[R][];
+  }
+
+  if (resource === 'projects') {
+    return (records as ProjectRecord[]).map((record) => ({
+      ...record,
+      heroMedia: resolveMediaRef(record.heroMedia),
+      gallery: resolveMediaRefs(record.gallery),
+    })) as ResourceMap[R][];
+  }
+
+  if (resource === 'learning') {
+    return (records as LearningRecord[]).map((record) => ({
+      ...record,
+      coverMedia: resolveMediaRef(record.coverMedia),
+      videoAsset: resolveMediaRef(record.videoAsset),
+      author: {
+        ...record.author,
+        portrait: resolveMediaRef(record.author?.portrait),
+      },
+    })) as ResourceMap[R][];
+  }
+
+  if (resource === 'submissions') {
+    return (records as SubmissionRecord[]).map((record) => ({
+      ...record,
+      coverMedia: resolveMediaRef(record.coverMedia),
+      videoAsset: resolveMediaRef(record.videoAsset),
     })) as ResourceMap[R][];
   }
 
@@ -188,10 +207,6 @@ export async function getContent<R extends ResourceName>(
   return record ? hydrateMedia(resource, [record])[0] : null;
 }
 
-/**
- * Convenience for callers that genuinely want everything (the crew roster,
- * the partner strip). Bounded so a runaway server cannot spin forever.
- */
 export async function listAllContent<R extends ResourceName>(
   resource: R,
   query: CollectionQuery = {},

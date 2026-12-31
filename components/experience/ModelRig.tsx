@@ -1,191 +1,202 @@
 'use client';
 
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
-import { useGLTF } from '@react-three/drei';
-import type { Group, Object3D, AnimationClip, Mesh, MeshStandardMaterial } from 'three';
-import { AnimationMixer } from 'three';
-import { modelConfig } from '@/lib/modelConfig';
-import { ProxyRover } from './ProxyRover';
+import { mechanism } from '@/lib/motionSound';
+import { forwardRef, useEffect, useImperativeHandle, useRef, type RefObject } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
+import * as T from 'three';
+import { loadRover, liteModel, release } from '../vehicle/rover';
+import { createDustReceiver, type DustReceiver, type DustMemory } from '../vehicle/dustFilm';
+import { mountHeadlights } from '../vehicle/headlights';
+import { articulate, type Rig } from '../vehicle/articulation';
+import { useExpedition } from '../expedition/Expedition';
+import { createTraverseScene, makeLandscape } from '../expedition/traverseScene';
+import { altitude, groundRig, trackBed } from '../expedition/surface';
 
-export type ModelRigHandle = {
-  group: Group | null;
-  /** Set horizontal offset (in world units, after scale). */
-  setOffsetX: (x: number) => void;
-  /** Set a small "running" bob multiplier. 0 = idle, 1 = running. */
-  setRunning: (r: boolean) => void;
-  /** Optional: latest loaded scene for diagnostics. */
-  hasRealModel: () => boolean;
+export type ModelRigHandle = { group: T.Group | null; setOffsetX: (x: number) => void };
+type Props = {
+  sunlight: RefObject<number>;
+  groundRef: RefObject<T.Mesh | null>;
+  progress?: RefObject<number>;
 };
 
-/**
- * Loads the user model from the configured GLB path and exposes its
- * root group via ref. If the asset is missing or fails to load, a
- * procedural proxy is rendered instead.
- *
- * PERFORMANCE
- * -----------
- * useGLTF must be called unconditionally (Rules of Hooks). It throws a
- * Promise during Suspense while the GLB is fetching — that promise is
- * caught by the nearest <Suspense>, NOT by JS try/catch. Wrapping it in
- * try/catch made React see inconsistent hook order across renders and
- * was a major cause of "page isn't responding" on first paint.
- *
- * If the file is missing entirely, drei returns an empty scene and the
- * !main?.scene branch below renders the procedural proxy.
- *
- * The labeled GLB (`curiosity_v4_semantic_external.glb`) is
- * pre-positioned and contains NO animations, so the only thing we do
- * after mount is apply `modelConfig.scale` and mark `hasRealRef` true.
- * That runs synchronously in the useEffect (no BoundingBox traversal,
- * no requestIdleCallback defer) because the cost is now trivial.
- */
-export const ModelRig = forwardRef<ModelRigHandle, { running?: boolean }>(function ModelRig(
-  { running = true },
+export const ModelRig = forwardRef<ModelRigHandle, Props>(function ModelRig(
+  { groundRef, progress, sunlight },
   ref,
 ) {
-  const groupRef = useRef<Group>(null);
-  const fallbackRef = useRef<Group>(null);
-  const offsetXRef = useRef(0);
-  const mixerRef = useRef<AnimationMixer | null>(null);
-  const hasRealRef = useRef(false);
-
-  const main = useGLTF(modelConfig.mainPath) as { scene: Group; animations: AnimationClip[] };
-  const renderScene = useMemo(() => {
-    if (!main?.scene) return null;
-    const clone = main.scene.clone(true);
-    clone.traverse((object) => {
-      const mesh = object as Mesh;
-      if (!mesh.isMesh) return;
-      mesh.material = Array.isArray(mesh.material)
-        ? mesh.material.map((material) => material.clone())
-        : mesh.material.clone();
-    });
-    return clone;
-  }, [main?.scene]);
-
-  // Find a "running" clip, fall back to the first available animation.
-  // For the labeled rover GLB `main.animations.length === 0` so this
-  // returns null and we skip the AnimationMixer entirely.
-  const clip = (() => {
-    if (!main?.animations?.length) return null;
-    const names = modelConfig.runningAnimationNames;
-    return (
-      main.animations.find((a) => names.includes(a.name)) ??
-      main.animations[0]
-    );
-  })();
-
-  // Apply scale and set up the AnimationMixer (only if there are
-  // clips). For the labeled GLB this is just one scene.scale assignment.
+  const group = useRef<T.Group>(null);
+  const { name, picker, game, retry, setLoaded, setFailed } = useExpedition();
+  const dustHistory = useRef(new Map<string, DustMemory>());
+  const rig = useRef<(Rig & { headlights: ReturnType<typeof mountHeadlights> }) | null>(null),
+    field = useRef<ReturnType<typeof createTraverseScene> | null>(null);
+  const { scene, gl, invalidate, camera, size } = useThree();
+  const bed = useRef<ReturnType<typeof trackBed> | null>(null);
+  const previous = useRef({
+    explode: -1, offset: 0, mode: -1, arm: 0, sampling: false,
+    position: new T.Vector3(), rotation: new T.Quaternion(),
+  });
+  const saved = useRef<{ position: T.Vector3; rotation: T.Quaternion; fov: number } | null>(null);
+  const target = useRef(new T.Vector3());
+  useImperativeHandle(
+    ref,
+    () => ({
+      get group() {
+        return group.current;
+      },
+      setOffsetX(x) {
+        previous.current.offset = x;
+      },
+    }),
+    [],
+  );
   useEffect(() => {
-    if (!renderScene) return undefined;
-    const scene = renderScene as Object3D;
-
-    scene.scale.setScalar(modelConfig.scale);
-    scene.traverse((object) => {
-      const mesh = object as Mesh;
-      if (!mesh.isMesh) return;
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      mesh.frustumCulled = true;
-      mesh.layers.enable(1);
-      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-      materials.forEach((material) => {
-        const standard = material as MeshStandardMaterial;
-        if (typeof standard.envMapIntensity === 'number') standard.envMapIntensity = 1.35;
-        standard.needsUpdate = true;
-      });
-    });
-    hasRealRef.current = true;
-
-    if (clip) {
-      const mixer = new AnimationMixer(scene);
-      mixerRef.current = mixer;
-      const action = mixer.clipAction(clip);
-      action.reset().fadeIn(0.2).play();
-    }
-
+    if (!groundRef.current) return;
+    const floor = groundRef.current;
+    const land = makeLandscape(floor, liteModel());
+    scene.add(land);
     return () => {
-      if (mixerRef.current) {
-        mixerRef.current.stopAllAction();
-        mixerRef.current.uncacheRoot(scene);
-        mixerRef.current = null;
-      }
-      scene.traverse((object) => {
-        const mesh = object as Mesh;
-        if (!mesh.isMesh) return;
-        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-        materials.forEach((material) => material.dispose());
-      });
+      release(land);
+      delete floor.userData.wheelStones;
+      bed.current?.dispose();
+      bed.current = null;
     };
-  }, [renderScene, clip]);
+  }, [groundRef, scene]);
+  useEffect(() => {
+    const floor = groundRef.current;
+    let dust: DustReceiver | undefined;
+    const request = new AbortController(),
+      host = group.current!;
+    const { signal } = request;
+    const lite = liteModel();
+    const fetchAsset = async () => {
+      try {
+        setFailed(false);
+        const root = await loadRover(name, signal, lite).catch((error) => {
+          if (signal.aborted || lite) throw error;
+          return loadRover(name, signal, true);
+        });
+        if (signal.aborted) {
+          release(root);
+          return;
+        }
+        const vehicle = articulate(root, name);
+        if (floor) {
+          const history: DustMemory = dustHistory.current.get(name) ?? new Map();
+          dustHistory.current.set(name, history);
+          dust = createDustReceiver(root, history);
+          floor.userData.roverDust = dust;
+        }
+        const headlights = mountHeadlights(root.getObjectByName('deck')!, name, lite);
+        rig.current = { ...vehicle, headlights };
+        host.add(root);
+        host.userData.occludes = vehicle.occludes;
+        gl.shadowMap.needsUpdate = true;
+        invalidate();
+        setLoaded(name);
+      } catch {
+        if (!signal.aborted) setFailed(true);
+      }
+    };
+    const timer = window.setTimeout(fetchAsset, 50);
+    return () => {
+      window.clearTimeout(timer);
+      request.abort();
+      delete host.userData.occludes;
+      if (floor && floor.userData.roverDust === dust) delete floor.userData.roverDust;
+      dust?.dispose();
+      if (rig.current) release(rig.current.root);
+      rig.current = null;
+      setLoaded(null);
+    };
+  }, [name, gl, invalidate, retry, setFailed, setLoaded, groundRef]);
+  useEffect(() => {
+    if (!game || !groundRef.current) return;
+    const redraw = () => {
+      gl.shadowMap.needsUpdate = true;
+      invalidate();
+    };
+    bed.current ??= trackBed(groundRef.current, liteModel(), gl);
+    const map = createTraverseScene(game, groundRef.current, bed.current, redraw);
+    field.current = map;
+    scene.add(map.field);
+    redraw();
+    return () => {
+      map.dispose();
+      field.current = null;
+      redraw();
+    };
+  }, [game, scene, gl, groundRef, invalidate]);
 
-  // Drive any authored mixer animation from R3F's own frame loop instead of a
-  // parallel requestAnimationFrame loop. This eliminates a third rAF
-  // stack competing with Lenis and R3F, which was a major contributor
-  // to the page feeling unresponsive at startup.
-  useFrame((_, delta) => {
-    if (mixerRef.current) {
-      mixerRef.current.update(delta);
+  useFrame((state, delta) => {
+    const root = group.current,
+      ground = groundRef.current;
+    if (!ground || !root || scene.userData.arrivalActive) return;
+    if (field.current) field.current.field.visible = !picker;
+    const lens = camera as T.PerspectiveCamera;
+    const prev = previous.current;
+    const dt = Math.min(delta, 0.09);
+    const active = !!game || picker;
+    if (active && !saved.current)
+      saved.current = { position: lens.position.clone(), rotation: lens.quaternion.clone(), fov: lens.fov };
+    if (!active && saved.current) {
+      const snapshot = saved.current;
+      lens.position.copy(snapshot.position);
+      lens.quaternion.copy(snapshot.rotation);
+      lens.fov = snapshot.fov;
+      lens.updateProjectionMatrix();
+      saved.current = null;
+    }
+    const vehicle = rig.current;
+    if (!vehicle) return;
+    const explode = active ? 0 : (progress?.current ?? 0);
+    if (game && !picker && field.current) {
+      field.current.frame(dt, vehicle, root, lens);
+    } else {
+      const mobile = size.width / size.height < 0.89;
+      const x = picker ? 0 : prev.offset * (mobile ? 0.18 : 1);
+      root.position.set(x, altitude(ground, x, 0), 0);
+      root.scale.setScalar(vehicle.spec.scale);
+      const angle = picker ? 0.14 : 0;
+      vehicle.pose(explode, false);
+      groundRig(ground, vehicle, root, angle, dt);
+      if (picker) {
+        const ratio = size.width / size.height;
+        const compact = ratio < 1.12;
+        const dist = compact ? Math.max(8.4, 7.05 / ratio) : Math.max(8.45, 10.7 / ratio);
+        lens.position.set(0.625 * dist, 1.15 + 0.154 * dist, 0.781 * dist);
+        target.current.set(compact ? -0.26 : -1.19, compact ? 1.1 : 0.69, compact ? 0 : 0.83);
+        lens.lookAt(target.current);
+        if (lens.fov !== 35) {
+          lens.fov = 35;
+          lens.updateProjectionMatrix();
+        }
+      }
+    }
+    bed.current?.flush();
+    const mode = picker ? 1 : game ? 2 : 0;
+    const arm = game?.arm ?? 0;
+    if (mode === 0 && prev.mode === 0 && prev.explode !== explode) {
+      mechanism(Math.abs(prev.explode - explode) / Math.max(dt, 0.01), explode, explode - 0.5);
+    }
+    const sampling = !!game && !picker && game.target >= 0;
+    // Use the actual solved pose, including coasting, suspension settling,
+    // touch input and the arm. Even one stale frame can sweep a dark band
+    // across a moving chassis. Orbiting the camera leaves these maps intact.
+    const changed = mode !== prev.mode || explode !== prev.explode ||
+      sampling || prev.sampling || arm !== prev.arm ||
+      prev.position.distanceToSquared(root.position) > 0.000001 ||
+      1 - Math.abs(prev.rotation.dot(root.quaternion)) > 0.0000001;
+    if (changed) {
+      prev.position.copy(root.position);
+      prev.rotation.copy(root.quaternion);
+      prev.mode = mode;
+      prev.explode = explode;
+      prev.sampling = sampling;
+      prev.arm = arm;
+      gl.shadowMap.needsUpdate = true;
+    }
+    if (vehicle.headlights(sunlight.current, root.scale.x, gl.shadowMap.needsUpdate)) {
+      gl.shadowMap.needsUpdate = true;
     }
   });
-
-  useImperativeHandle(ref, () => ({
-    get group() {
-      return (groupRef.current ?? fallbackRef.current) as Group | null;
-    },
-    setOffsetX(x) {
-      offsetXRef.current = x;
-      const g = groupRef.current ?? fallbackRef.current;
-      if (g) g.position.x = (modelConfig.basePosition[0] ?? 0) + x;
-    },
-    setRunning(r) {
-      if (mixerRef.current) {
-        mixerRef.current.timeScale = r ? 1 : 0;
-      }
-    },
-    hasRealModel() {
-      return hasRealRef.current;
-    },
-  }));
-
-  if (!renderScene) {
-    return (
-      <group name="rover-model-rig" ref={fallbackRef} position={modelConfig.basePosition} rotation={[0, modelConfig.rotationY, 0]}>
-        <ProxyRover running={running} />
-        <RoverSoilOccluder />
-      </group>
-    );
-  }
-
-  return (
-    <group
-      name="rover-model-rig"
-      ref={groupRef}
-      position={modelConfig.basePosition}
-      rotation={[0, modelConfig.rotationY, 0]}
-    >
-      <primitive object={renderScene} />
-      <RoverSoilOccluder />
-    </group>
-  );
+  return <group ref={group} name="rover-model-rig" />;
 });
-
-function RoverSoilOccluder() {
-  return (
-    <mesh name="rover-soil-occluder" position={[0, 1.05, 0]}>
-      {/* Broad-phase only. SoilInteraction resolves any hit inside this box
-          against the actual rover meshes before rejecting the ground. */}
-      <boxGeometry args={[4.2, 2.5, 3.15]} />
-      <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
-    </mesh>
-  );
-}
-
-// Preload the labelled GLB as soon as this module is parsed.
-// `useGLTF` writes to drei's cache, so once SceneCanvas + HeroScene
-// actually mount, `useGLTF(modelConfig.mainPath)` resolves synchronously
-// from cache — the network fetch begins here, during JS parse, instead
-// of competing with first paint.
-useGLTF.preload(modelConfig.mainPath);

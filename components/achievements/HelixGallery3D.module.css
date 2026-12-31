@@ -522,6 +522,22 @@
   text-shadow: 0 0 9px rgba(216, 255, 79, 0.26);
 }
 
+.models {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 14px;
+}
+.models a { color: var(--signal, #d8ff4f); }
+@media (max-width: 650px) {
+  .models + span { display: none; }
+}
+.sourceLink {
+  color: #fff4df;
+  pointer-events: auto;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .hudBottom {
   align-items: flex-end;
   color: rgba(242, 239, 232, 0.28);

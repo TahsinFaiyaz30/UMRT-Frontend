@@ -35,7 +35,7 @@ export const DEFAULT_SOLAR_CALIBRATION: SolarCalibrationSettings = Object.freeze
   autoSunCycle: true,
   intensity: 1,
   glow: 1,
-  temperature: 1800,
+  temperature: 3700,
   azimuth: -166,
   elevation: 13,
 });

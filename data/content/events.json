@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "evt-2026-09-02",
+  "revision": "events-2026-12-29",
   "resource": "events",
   "records": [
     {
@@ -10,7 +10,7 @@
       "year": "2026",
       "venue": "Islamic University of Technology, Gazipur",
       "kind": "summit",
-      "summary": "The crew took the platform and the podium story to the IUT Rover Summit, joining the panel discussion on 11 July and keeping an open bench beside the stage all day.",
+      "summary": "At the IUT Rover Summit in Gazipur, students met the team, saw the rover up close and joined a panel discussion about building for competition.",
       "media": [
         "iut26-crew-rover",
         "iut26-panel-speaker",
@@ -19,12 +19,8 @@
       ],
       "stats": [
         {
-          "label": "Crew deployed",
-          "value": "16"
-        },
-        {
           "label": "Format",
-          "value": "Panel + open bench"
+          "value": "Panel and demonstration"
         }
       ]
     },
@@ -35,14 +31,14 @@
       "year": "2026",
       "venue": "Dhaka",
       "kind": "exhibition",
-      "summary": "The platform opened up for the IEEE Bangladesh community — instrument deck, ground station, and control loop explained end to end.",
+      "summary": "At the IEEE Bangladesh showcase in Dhaka, visitors could examine the rover and talk to the students who built it.",
       "media": [
         "ieeb26-stand"
       ],
       "stats": [
         {
           "label": "Format",
-          "value": "Open bench"
+          "value": "Rover showcase"
         }
       ]
     },
@@ -53,7 +49,7 @@
       "year": "2026",
       "venue": "United International University, Dhaka",
       "kind": "campus",
-      "summary": "United International University honoured the team on its return from the podium — garlands, a commemorative plaque unveiled by every hand at once, and several hundred students recording it.",
+      "summary": "United International University welcomed the team back to Dhaka after its first URC podium. Students and faculty gathered on campus to mark the result.",
       "media": [
         "uiu26-welcome-crowd",
         "uiu26-garlands",
@@ -67,23 +63,19 @@
       ],
       "stats": [
         {
-          "label": "Turnout",
-          "value": "Campus-wide"
-        },
-        {
           "label": "Occasion",
-          "value": "3rd worldwide"
+          "value": "URC homecoming"
         }
       ]
     },
     {
       "id": "urc-2026",
       "name": "University Rover Challenge 2026",
-      "date": "2026-05-31",
+      "date": "2026-05-30",
       "year": "2026",
-      "venue": "URC field site",
+      "venue": "Mars Desert Research Station, Hanksville, Utah",
       "kind": "competition",
-      "summary": "Third place worldwide and the Best Autonomous System recognition — the first Asian team to reach the URC podium in the competition's twenty-year history.",
+      "summary": "With AURION, UIU earned 400.44 points at the Mars Desert Research Station. The team finished third among 38 finalists and first among Asian teams.",
       "media": [
         "urc26-team-banner",
         "urc26-podium-announcement",
@@ -99,23 +91,23 @@
       ],
       "stats": [
         {
-          "label": "Result",
+          "label": "Overall",
           "value": "3rd worldwide"
         },
         {
-          "label": "Recognition",
-          "value": "Best autonomy"
+          "label": "Score",
+          "value": "400.44 / 500"
         }
       ]
     },
     {
       "id": "bear-summit-2026",
-      "name": "Bear Summit",
+      "name": "BEAR Summit",
       "date": "2026-05-04",
       "year": "2026",
       "venue": "Dhaka",
       "kind": "summit",
-      "summary": "A full exhibition build-out where the platform spent the weekend being touched, questioned and photographed by a public that had never stood next to a rover.",
+      "summary": "Visitors to the BEAR Summit in Dhaka met the team at its exhibition stand and saw the rover outside the lab.",
       "media": [
         "bear26-visitor-child",
         "bear26-record-banner",
@@ -138,7 +130,7 @@
       "year": "2026",
       "venue": "Udayan School, Dhaka",
       "kind": "festival",
-      "summary": "UMRT represented United International University at the Udayan Science Carnival, driving the rover through a courtyard of school students who mostly wanted to know whether it could go to Mars.",
+      "summary": "At the Udayan Science Carnival in Dhaka, school students watched the rover move across the courtyard and put their questions to the team.",
       "media": [
         "udayan26-students",
         "udayan26-courtyard",

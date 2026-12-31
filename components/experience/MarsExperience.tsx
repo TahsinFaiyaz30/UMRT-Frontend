@@ -1,6 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useMission, MissionContext } from '../expedition/Expedition';
+import { ExpeditionUI } from '../expedition/ExpeditionUI';
 import Lenis from 'lenis';
 import { SceneCanvas } from './SceneCanvas';
 import { HeroOverlay } from './HeroOverlay';
@@ -30,14 +32,40 @@ const smooth = (value: number) => {
   return t * t * (3 - 2 * t);
 };
 
+// Scroll has two fast consumers, the camera ref and chapter copy. Keep the
+// updates local so they do not reconfigure the Canvas or remount input effects.
+function createChapterProgress() {
+  let value = 0;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => value,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+    set(next: number) {
+      if (Math.abs(value - next) < UI_PROGRESS_EPSILON && next !== 0 && next !== 1) return;
+      if (value === next) return;
+      value = next;
+      for (const listener of listeners) listener();
+    },
+  };
+}
+
+function MissionChapters({ progress }: { progress: ReturnType<typeof createChapterProgress> }) {
+  const value = useSyncExternalStore(progress.subscribe, progress.get, progress.get);
+  return <HeroOverlay progress={value} />;
+}
+
 export default function MarsExperience() {
+  const mission = useMission();
+  const immersive = mission.picker || !!mission.game;
   const rootRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef(0);
   const pointerRef = useRef({ x: 0, y: 0 });
-  const lastUiProgressRef = useRef(-1);
+  const [chapters] = useState(createChapterProgress);
   const scrollableDistanceRef = useRef(1);
-  const [uiProgress, setUiProgress] = useState(0);
   const [reduceMotion, setReduceMotion] = useState(false);
   const [noWebGL, setNoWebGL] = useState(false);
   const [freeExplore, setFreeExplore] = useState(false);
@@ -65,6 +93,7 @@ export default function MarsExperience() {
   const dismantleStartRef = useRef<number | null>(null);
   const dismantleRafRef = useRef(0);
   const lenisRef = useRef<Lenis | null>(null);
+  const wakeScroll = useRef<(() => void) | null>(null);
 
   const resetMissionToTop = useCallback(() => {
     cancelAnimationFrame(dismantleRafRef.current);
@@ -75,11 +104,10 @@ export default function MarsExperience() {
     dismantleTimelineRef.current = 0;
     scrubDismantleRef.current = 0;
     progressRef.current = 0;
-    lastUiProgressRef.current = 0;
     pointerRef.current.x = 0;
     pointerRef.current.y = 0;
 
-    setUiProgress(0);
+    chapters.set(0);
     setFreeExplore(false);
     setShowDismantleButton(false);
     setManualDismantle(false);
@@ -98,7 +126,7 @@ export default function MarsExperience() {
     if (window.scrollX !== 0 || window.scrollY !== 0) {
       window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     }
-  }, []);
+  }, [chapters]);
 
   // A Next.js route transition can carry the previous page's document scroll
   // into Home. That stale Y value used to reach syncScrollProgress first,
@@ -196,10 +224,7 @@ export default function MarsExperience() {
     const progress = clamp(window.scrollY / scrollableDistanceRef.current);
     progressRef.current = progress;
 
-    if (Math.abs(progress - lastUiProgressRef.current) >= UI_PROGRESS_EPSILON) {
-      lastUiProgressRef.current = progress;
-      setUiProgress(progress);
-    }
+    chapters.set(progress);
 
     const explore = progress >= FREE_EXPLORE_START;
     setFreeExplore((current) => (current === explore ? current : explore));
@@ -227,7 +252,7 @@ export default function MarsExperience() {
         dismantleTimelineRef.current = 0;
       }
     }
-  }, []);
+  }, [chapters]);
 
   useEffect(() => {
     measureScrollableDistance();
@@ -240,9 +265,7 @@ export default function MarsExperience() {
         syncScrollProgress();
       });
     };
-    const resizeObserver = typeof ResizeObserver === 'undefined'
-      ? null
-      : new ResizeObserver(handleResize);
+    const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(handleResize);
     if (rootRef.current) resizeObserver?.observe(rootRef.current);
     window.addEventListener('scroll', syncScrollProgress, { passive: true });
     window.addEventListener('resize', handleResize);
@@ -280,7 +303,10 @@ export default function MarsExperience() {
       if (targetY === null) return false;
 
       if (lenisRef.current) {
+        // Programmatic navigation has no wheel event to restart the idle loop.
+        lenisRef.current.resize();
         lenisRef.current.scrollTo(targetY, { immediate: !smoothScroll || reduceMotion });
+        wakeScroll.current?.();
       }
       if (!lenisRef.current || !smoothScroll || reduceMotion) {
         window.scrollTo({
@@ -324,12 +350,27 @@ export default function MarsExperience() {
   }, [scrollToHashTarget]);
 
   useEffect(() => {
+    if (immersive) return;
     let pointerUiFrame = 0;
+    let settleTimer = 0;
+    let movingUntil = 0;
     let latestClientX = 0;
     let latestClientY = 0;
     const root = rootRef.current;
     const cursor = cursorRef.current;
     const atmosphere = root?.querySelector<HTMLElement>('.mission-atmosphere');
+
+    // A continuously rotating cursor forces a full-window compositor pass
+    // on every display tick, even when the 3D view is idling. Let it settle.
+    const settle = () => {
+      const left = movingUntil - performance.now();
+      if (left > 0) {
+        settleTimer = window.setTimeout(settle, left);
+      } else {
+        settleTimer = 0;
+        cursor?.removeAttribute('data-moving');
+      }
+    };
 
     const flushPointerUi = () => {
       pointerUiFrame = 0;
@@ -341,6 +382,11 @@ export default function MarsExperience() {
       atmosphere.style.setProperty('--pointer-y', pointerRef.current.y.toFixed(3));
       cursor.style.setProperty('--cursor-x', `${latestClientX}px`);
       cursor.style.setProperty('--cursor-y', `${latestClientY}px`);
+      movingUntil = performance.now() + 250;
+      if (!settleTimer) {
+        cursor.setAttribute('data-moving', 'true');
+        settleTimer = window.setTimeout(settle, 250);
+      }
       if (!root.hasAttribute('data-cursor-active')) {
         root.setAttribute('data-cursor-active', 'true');
       }
@@ -385,6 +431,8 @@ export default function MarsExperience() {
     window.addEventListener('blur', onPointerLeave);
     document.documentElement.addEventListener('pointerleave', onPointerLeave);
     return () => {
+      window.clearTimeout(settleTimer);
+      cursor?.removeAttribute('data-moving');
       if (pointerUiFrame) window.cancelAnimationFrame(pointerUiFrame);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
@@ -393,7 +441,7 @@ export default function MarsExperience() {
       window.removeEventListener('blur', onPointerLeave);
       document.documentElement.removeEventListener('pointerleave', onPointerLeave);
     };
-  }, []);
+  }, [immersive]);
 
   const scrubTeardown = useCallback((value: number) => {
     if (manualDismantleRef.current) return;
@@ -424,7 +472,7 @@ export default function MarsExperience() {
   }, []);
 
   useEffect(() => {
-    if (reduceMotion || loaderVisible) return undefined;
+    if (reduceMotion || loaderVisible || immersive) return undefined;
     const lenis = new Lenis({
       duration: 1.05,
       easing: (value: number) => Math.min(1, 1.001 - Math.pow(2, -10 * value)),
@@ -447,15 +495,16 @@ export default function MarsExperience() {
       lenis.raf(time);
       const targetDistance = Math.abs(lenis.targetScroll - lenis.animatedScroll);
       if (
-        lenis.isScrolling !== false
-        || targetDistance > 0.05
-        || Math.abs(lenis.velocity) > 0.01
-        || time < activeUntil
+        lenis.isScrolling !== false ||
+        targetDistance > 0.05 ||
+        Math.abs(lenis.velocity) > 0.01 ||
+        time < activeUntil
       ) {
         frame = requestAnimationFrame(raf);
       }
     };
 
+    wakeScroll.current = wake;
     const stopVirtualScrollListener = lenis.on('virtual-scroll', wake);
     const handleVisibility = () => {
       if (document.hidden) {
@@ -475,10 +524,19 @@ export default function MarsExperience() {
       stopVirtualScrollListener();
       window.removeEventListener('scroll', wake);
       document.removeEventListener('visibilitychange', handleVisibility);
+      wakeScroll.current = null;
       lenisRef.current = null;
       lenis.destroy();
     };
-  }, [loaderVisible, reduceMotion]);
+  }, [loaderVisible, reduceMotion, immersive]);
+  useEffect(() => {
+    if (loaderVisible || !immersive || noWebGL) return;
+    const old = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = old;
+    };
+  }, [loaderVisible, immersive, noWebGL]);
 
   useEffect(() => {
     if (!manualDismantle) return undefined;
@@ -511,8 +569,13 @@ export default function MarsExperience() {
       <main className="page-pre-paint grid min-h-screen place-items-center px-6 text-center">
         <div>
           <p className="mission-kicker justify-center">UIU MARS ROVER TEAM</p>
-          <h1 className="mt-6 font-display text-6xl font-semibold tracking-[-0.07em] sm:text-8xl">BUILT BEYOND EARTH</h1>
-          <p className="mx-auto mt-6 max-w-lg text-sm leading-7 text-white/60">This mission needs WebGL. Open it in a modern browser with hardware acceleration to enter the 3D rover experience.</p>
+          <h1 className="mt-6 font-display text-6xl font-semibold tracking-[-0.07em] sm:text-8xl">
+            BUILT BEYOND EARTH
+          </h1>
+          <p className="mx-auto mt-6 max-w-lg text-sm leading-7 text-white/60">
+            This mission needs WebGL. Open it in a modern browser with hardware acceleration to enter the 3D
+            rover experience.
+          </p>
         </div>
       </main>
     );
@@ -521,39 +584,48 @@ export default function MarsExperience() {
   const dismantleActive = manualDismantle || autoDismantle || scrubDismantle > 0;
 
   return (
-    <div ref={rootRef} className="mission-experience">
-      <div ref={cursorRef} className="mission-custom-cursor" aria-hidden="true"><i /><b /><span>SURFACE / TRACE</span></div>
-      <PremiumNavbar />
-      {/* A mission-scoped control: it has nothing to calibrate once the
+    <MissionContext.Provider value={mission}>
+      <div ref={rootRef} className="mission-experience" data-field={immersive || undefined}>
+        <div ref={cursorRef} className="mission-custom-cursor" aria-hidden="true">
+          <i />
+          <b />
+          <span>SURFACE / TRACE</span>
+        </div>
+        {!immersive && <PremiumNavbar />}
+        {/* A mission-scoped control: it has nothing to calibrate once the
           reader is past the rover and into the appendix. */}
-      {!loaderVisible && !appendixCovering && <SolarCalibrationPanel />}
+        {!immersive && !loaderVisible && !appendixCovering && <SolarCalibrationPanel />}
 
-      <div className={`mission-canvas ${freeExplore ? 'pointer-events-auto' : 'pointer-events-none'}`}>
-        <SceneCanvas
-          progressRef={progressRef}
-          pointerRef={pointerRef}
-          reduceMotion={reduceMotion}
-          dismantleProgressRef={dismantleProgressRef}
-          dismantleTimelineRef={dismantleTimelineRef}
-          dismantleActive={dismantleActive}
-          suspended={sceneReady && (appendixCovering || covered)}
-          onReady={() => setSceneReady(true)}
-        />
+        <div className={`mission-canvas ${freeExplore ? 'pointer-events-auto' : 'pointer-events-none'}`}>
+          <SceneCanvas
+            progressRef={progressRef}
+            pointerRef={pointerRef}
+            reduceMotion={reduceMotion}
+            dismantleProgressRef={dismantleProgressRef}
+            dismantleTimelineRef={dismantleTimelineRef}
+            dismantleActive={dismantleActive}
+            suspended={sceneReady && ((!immersive && appendixCovering) || covered)}
+            onReady={() => setSceneReady(true)}
+          />
+        </div>
+
+        <ExpeditionUI hidden={loaderVisible || (!immersive && appendixCovering)} />
+        <div inert={immersive || undefined} style={immersive ? { visibility: 'hidden' } : undefined}>
+          <MissionChapters progress={chapters} />
+
+          <TeardownOverlay
+            visible={showDismantleButton && !appendixCovering}
+            playing={manualDismantle}
+            progress={scrubDismantle}
+            onScrub={scrubTeardown}
+            onTrigger={triggerDismantle}
+          />
+
+          <MissionAppendix onVisibilityChange={setAppendixCovering} />
+
+          <SiteFooter data-page-footer />
+        </div>
       </div>
-
-      <HeroOverlay progress={uiProgress} />
-
-      <TeardownOverlay
-        visible={showDismantleButton && !appendixCovering}
-        playing={manualDismantle}
-        progress={scrubDismantle}
-        onScrub={scrubTeardown}
-        onTrigger={triggerDismantle}
-      />
-
-      <MissionAppendix onVisibilityChange={setAppendixCovering} />
-
-      <SiteFooter data-page-footer />
-    </div>
+    </MissionContext.Provider>
   );
 }

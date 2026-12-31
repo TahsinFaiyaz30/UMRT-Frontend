@@ -1,0 +1,334 @@
+{
+  "schemaVersion": 1,
+  "revision": "learning-2026-12-29",
+  "resource": "learning",
+  "records": [
+    {
+      "id": "tx-film-promo",
+      "code": "DSN-VID-01",
+      "kind": "video",
+      "title": "The machine, the crew, the distance",
+      "subtitle": "A tour of the people, workshop and campus behind UIU’s rovers.",
+      "domain": "Mission Documentary",
+      "sysCode": "SYS-ALL",
+      "durationOrReadTime": "01:15",
+      "author": {
+        "name": "UIU Mars Rover Team",
+        "role": "Team film"
+      },
+      "summary": "A tour of the people, workshop and campus behind UIU’s rovers.",
+      "tags": [
+        "UIU",
+        "Workshop",
+        "Team"
+      ],
+      "coverMedia": "rover-sunset-playa",
+      "videoAsset": "film-promo",
+      "videoChapters": [
+        {
+          "time": "00:00",
+          "seconds": 0,
+          "label": "Home ground",
+          "summary": "Start on campus in Dhaka and meet the team."
+        },
+        {
+          "time": "00:11",
+          "seconds": 11,
+          "label": "In the driver’s hands",
+          "summary": "Follow the operator’s controls and watch the wheels on loose ground."
+        },
+        {
+          "time": "00:21",
+          "seconds": 21,
+          "label": "Inside the workshop",
+          "summary": "From cutting metal to assembling a team, the work spans several disciplines."
+        },
+        {
+          "time": "00:33",
+          "seconds": 33,
+          "label": "Rovers over the years",
+          "summary": "Watch how the machines change in competition photographs and press coverage."
+        },
+        {
+          "time": "00:51",
+          "seconds": 51,
+          "label": "Lights up",
+          "summary": "Look at the silhouette of the arm, then compare the rovers gathered together on campus."
+        }
+      ],
+      "keyTakeaways": [],
+      "featured": true
+    },
+    {
+      "id": "tx-film-final-cut",
+      "code": "DSN-VID-02",
+      "kind": "video",
+      "title": "AURION on the course",
+      "subtitle": "A close look at a short field run, from the staging area to the service panel.",
+      "domain": "Mission Documentary",
+      "sysCode": "SYS-01 / 03",
+      "durationOrReadTime": "00:34",
+      "author": {
+        "name": "UIU Mars Rover Team",
+        "role": "Team film"
+      },
+      "summary": "A close look at a short field run, from the staging area to the service panel.",
+      "tags": [
+        "Fieldwork",
+        "AURION",
+        "Driving"
+      ],
+      "coverMedia": "urc26-rover-field",
+      "videoAsset": "film-final-cut",
+      "videoChapters": [
+        {
+          "time": "00:00",
+          "seconds": 0,
+          "label": "Getting ready",
+          "summary": "Watch how the crew positions the rover before the run."
+        },
+        {
+          "time": "00:06",
+          "seconds": 6,
+          "label": "Approach",
+          "summary": "Notice the space the driver leaves between the wheels and the target."
+        },
+        {
+          "time": "00:10",
+          "seconds": 10,
+          "label": "Working at the panel",
+          "summary": "Follow the end of the arm as it moves into reach of the controls."
+        },
+        {
+          "time": "00:20",
+          "seconds": 20,
+          "label": "Back on rough ground",
+          "summary": "Watch the front wheels rise and fall over the track."
+        },
+        {
+          "time": "00:28",
+          "seconds": 28,
+          "label": "A driver’s-eye challenge",
+          "summary": "Look at the change in ground height under each side of the rover."
+        }
+      ],
+      "keyTakeaways": [],
+      "featured": false
+    },
+    {
+      "id": "doc-autonomy-architecture",
+      "code": "DSN-DOC-01",
+      "kind": "article",
+      "title": "How two cameras measure distance",
+      "subtitle": "Stereo vision · Navigation · ROS 2",
+      "domain": "Autonomy & ROS 2",
+      "sysCode": "SYS-03",
+      "durationOrReadTime": "1 min read",
+      "author": {
+        "name": "Learning Hub",
+        "role": "Engineering guide"
+      },
+      "summary": "Close one eye, hold up a thumb and switch eyes. Your thumb appears to jump across the background. A stereo camera measures that jump.",
+      "tags": [
+        "Stereo vision",
+        "Navigation",
+        "ROS 2"
+      ],
+      "coverMedia": "urc26-rover-field",
+      "sourceUrl": "https://uiumarsrover.org/rovers/aurion/",
+      "articleSections": [
+        {
+          "heading": "A pair of viewpoints",
+          "body": "AURION carries two RealSense cameras and uses ROS 2 navigation. Inside a stereo pair, each lens sees a feature from a slightly different position. Software matches that feature between the images and measures the shift in pixels. Engineers call the shift disparity."
+        },
+        {
+          "heading": "Turn pixels into a range",
+          "body": "For a calibrated, aligned pair, divide the focal length in pixels times the lens separation by the disparity. Try these illustrative values. Double the shift and the estimated distance halves.",
+          "callout": "A featureless patch of sand is hard to match. An unknown distance should stay unknown.",
+          "codeBlock": {
+            "language": "Python",
+            "caption": "Try it · Python example",
+            "snippet": "focal_px, separation_m = 500, 0.08\nfor disparity_px in (10, 20, 40):\n    print(focal_px * separation_m / disparity_px)"
+          }
+        },
+        {
+          "heading": "Find a path",
+          "body": "A depth map tells a rover where a rock might be. A route planner also needs to allow room for the outer wheels and the parts of the arm that extend beyond the chassis."
+        }
+      ],
+      "keyTakeaways": [
+        "Larger disparity usually means a closer object.",
+        "Distance measurements need a confidence check before a rover drives into a gap."
+      ]
+    },
+    {
+      "id": "doc-rocker-bogie-mechanics",
+      "code": "DSN-DOC-02",
+      "kind": "article",
+      "title": "What happens when one wheel climbs?",
+      "subtitle": "Suspension · Mechanics · Wheel contact",
+      "domain": "Mechanical & Kinematics",
+      "sysCode": "SYS-01",
+      "durationOrReadTime": "1 min read",
+      "author": {
+        "name": "Learning Hub",
+        "role": "Engineering guide"
+      },
+      "summary": "Compare AURION’s four wheels with AXIOS’s six. Both rovers have to keep enough contact with the ground to steer as the terrain changes under them.",
+      "tags": [
+        "Suspension",
+        "Mechanics",
+        "Wheel contact"
+      ],
+      "coverMedia": "rover-terrain-climb",
+      "sourceUrl": "https://uiumarsrover.org/rovers/aurion/",
+      "articleSections": [
+        {
+          "heading": "Start with a rigid frame",
+          "body": "Imagine a tray with a wheel bolted to each corner. Put a stone under one wheel. The tray tips, and a second wheel may lose contact. A motor driving a wheel in the air can do very little for the rover."
+        },
+        {
+          "heading": "Give the wheels room to move",
+          "body": "Look at the side of AURION. A pivot connects a pair of wheel supports to the body. The pair can rotate when one wheel climbs. Compare this arrangement with the linked wheel supports on AXIOS.",
+          "callout": "Try it in Projects. Rotate both rovers to a side view and trace a path from each wheel hub to the central frame."
+        },
+        {
+          "heading": "Keep an eye on the arm",
+          "body": "The shoulder of the arm moves with the body. Even a small tilt can shift a gripper at the end of a long reach. A good place to park can make a delicate task easier."
+        }
+      ],
+      "keyTakeaways": [
+        "A grounded wheel can transmit driving force.",
+        "The suspension affects what the arm can reach."
+      ]
+    },
+    {
+      "id": "doc-astrobiology-biosignatures",
+      "code": "DSN-DOC-03",
+      "kind": "article",
+      "title": "What can light tell us about soil?",
+      "subtitle": "Soil · Spectroscopy · Science",
+      "domain": "Astrobiology & Science",
+      "sysCode": "SYS-04",
+      "durationOrReadTime": "1 min read",
+      "author": {
+        "name": "Learning Hub",
+        "role": "Engineering guide"
+      },
+      "summary": "AURION carries an auger and an instrument that measures light. Why does a soil sample need both?",
+      "tags": [
+        "Soil",
+        "Spectroscopy",
+        "Science"
+      ],
+      "coverMedia": "ieeb26-stand",
+      "sourceUrl": "https://uiumarsrover.org/rovers/aurion/",
+      "articleSections": [
+        {
+          "heading": "Start with the site",
+          "body": "A reading means more when you know where the material came from. The surface and a layer below it can have different moisture levels. An auger gives the team access to material beneath the surface."
+        },
+        {
+          "heading": "Give the instrument a comparison",
+          "body": "A solution can look darker because of the sample, the container or the reagents. A reference lets the instrument account for the light lost along the rest of the path. AURION’s carousel keeps several tests separate."
+        },
+        {
+          "heading": "Read a spectrum",
+          "body": "A UV–visible spectrophotometer compares transmitted light at different wavelengths. A change at a particular wavelength can support a chemical interpretation when compared with suitable standards.",
+          "callout": "Even a clear reaction has more than one possible explanation. A single reading cannot establish that a site supports life."
+        }
+      ],
+      "keyTakeaways": [
+        "Site context is part of the measurement.",
+        "A reference gives a reading meaning."
+      ]
+    },
+    {
+      "id": "doc-power-canfd-avionics",
+      "code": "DSN-DOC-04",
+      "kind": "article",
+      "title": "How long can a rover run?",
+      "subtitle": "Power · Battery · Energy",
+      "domain": "Electrical & Avionics",
+      "sysCode": "SYS-02",
+      "durationOrReadTime": "1 min read",
+      "author": {
+        "name": "Learning Hub",
+        "role": "Engineering guide"
+      },
+      "summary": "The printed rating on a battery is only the beginning of an answer. A rover at rest uses power very differently from one climbing a slope.",
+      "tags": [
+        "Power",
+        "Battery",
+        "Energy"
+      ],
+      "coverMedia": "rover-studio-night",
+      "sourceUrl": "https://uiumarsrover.org/rovers/aurion/",
+      "articleSections": [
+        {
+          "heading": "Read the label",
+          "body": "AURION’s published battery rating is 24 volts and 35 ampere-hours. Multiplying the two gives a nominal 840 watt-hours. This is a measure of stored energy."
+        },
+        {
+          "heading": "Build a power budget",
+          "body": "A camera and a computer draw power even when the rover stops. Motors can briefly draw much more as the wheels climb. Try two sample average loads below and leave a reserve.",
+          "callout": "The loads and reserve in this example are teaching assumptions. Actual endurance depends on measurements in the field.",
+          "codeBlock": {
+            "language": "Python",
+            "caption": "Try it · Python example",
+            "snippet": "nominal_wh = 24 * 35\nreserve = 0.20\nfor average_w in (160, 320):\n    hours = nominal_wh * (1 - reserve) / average_w\n    print(round(hours, 2))"
+          }
+        },
+        {
+          "heading": "Look beyond the average",
+          "body": "A battery may have plenty of energy left while its voltage dips during a sudden demand for current. That is why a team checks the supply at the computer while the motors are working."
+        }
+      ],
+      "keyTakeaways": [
+        "Watt-hours describe energy. Watts describe the rate of use.",
+        "Peak demand and average demand answer different questions."
+      ]
+    },
+    {
+      "id": "doc-rf-mimo-comms",
+      "code": "DSN-DOC-05",
+      "kind": "article",
+      "title": "What happens when a ridge blocks the link?",
+      "subtitle": "Radio · Line of sight · Fieldwork",
+      "domain": "Electrical & Avionics",
+      "sysCode": "SYS-05",
+      "durationOrReadTime": "1 min read",
+      "author": {
+        "name": "Learning Hub",
+        "role": "Engineering guide"
+      },
+      "summary": "A camera stream can freeze in the middle of a drive. To understand why, first picture the path between the rover’s antenna and the operator.",
+      "tags": [
+        "Radio",
+        "Line of sight",
+        "Fieldwork"
+      ],
+      "coverMedia": "rover-field-poles",
+      "sourceUrl": "https://uiumarsrover.org/rovers/aurion/",
+      "articleSections": [
+        {
+          "heading": "Trace the path",
+          "body": "A ridge can block the direct path of a radio wave. Even if the antennas are just visible to each other, nearby terrain can still interfere with the signal. Moving the ground station to a higher point can improve the link."
+        },
+        {
+          "heading": "Give commands room",
+          "body": "AURION lists a 5.8 GHz primary radio and a 2.4 GHz backup. Video usually needs much more bandwidth than a steering message. Reducing the video rate can leave capacity for short, time-sensitive messages.",
+          "callout": "A backup link is another option. If both antennas sit behind the same ridge, both links may suffer."
+        },
+        {
+          "heading": "Compare the journey to Mars",
+          "body": "An orbiter can collect data while a rover is in view and relay the data to Earth later. Even with a clear path, the distance makes immediate control impossible. Try changing the distance in the radio experiment to see the delay."
+        }
+      ],
+      "keyTakeaways": [
+        "Check the terrain between the antennas.",
+        "Signal loss and travel time are separate problems."
+      ]
+    }
+  ]
+}

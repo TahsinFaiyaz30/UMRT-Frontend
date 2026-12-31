@@ -16,6 +16,19 @@
 .route-content[data-flight-destination='solar'][data-flight-reveal='false'] > :not(.team-page), .route-content[data-flight-destination='solar'][data-flight-reveal='false'] .team-page > :not(.team-space) { opacity:0; visibility:hidden; }
 .route-content[data-flight-reveal='false'] .mission-experience > :not(.mission-canvas) { visibility: hidden; }
 .route-flight > div:has(> canvas) { position: absolute !important; inset: 0; }
+.route-flight > [data-sound] {
+  position: absolute; top: max(55px, env(safe-area-inset-top)); right: clamp(20px, 3vw, 40px);
+  z-index: 2; display: flex; gap: 8px; align-items: center; justify-content: center;
+  padding: 0 12px; height: 40px; border: 1px solid #ffffff42; border-radius: 20px;
+  background: #0a0b0fb5; color: #f2f4ed; font: 500 12px var(--font-display), sans-serif;
+  cursor: pointer;
+}
+.flight-listen {
+  position: absolute; top: max(99px, calc(env(safe-area-inset-top) + 44px)); right: clamp(20px, 3vw, 40px);
+  z-index: 2; background: transparent; border: 0; font: 500 12px var(--font-display), sans-serif;
+  color: #e8e6df; padding: 6px; cursor: pointer; text-shadow: 0 1px 5px #000;
+}
+.flight-listen:hover, .route-flight > [data-sound]:hover { color: #dcff61; }
 .route-flight-top { position: absolute; inset: 32px 40px auto; display: flex; justify-content: space-between; gap: 24px; font-size: 9px; letter-spacing: .19em; color: #a3a6a9; pointer-events: none; }
 .route-flight-status { position: absolute; left: 40px; bottom: 62px; padding-left: 16px; border-left: 1px solid #d4bda677; pointer-events: none; text-shadow: 0 2px 12px #000; }
 .route-flight-status > span { font: 400 clamp(17px, 1.45vw, 22px) var(--font-display), sans-serif; letter-spacing: .025em; }

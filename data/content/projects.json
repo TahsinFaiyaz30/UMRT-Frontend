@@ -1,0 +1,458 @@
+{
+  "schemaVersion": 1,
+  "revision": "projects-2026-12-30",
+  "resource": "projects",
+  "records": [
+    {
+      "id": "aurion-gen5",
+      "name": "AURION · Generation V",
+      "generation": "AURION",
+      "year": "2026",
+      "cameraFocus": "chassis",
+      "tagline": "A rover built for four different jobs.",
+      "summary": "On the same patch of desert, AURION might have to carry a payload, turn a control on a panel, collect soil or find its own way to a marker. This is the machine that brought UIU its first University Rover Challenge podium.",
+      "architectureNotes": "The four wheels sit outside a low central frame. Look at the path from each hub to the pivot on that side. When a wheel climbs a rock, that pair can change angle while the body carries the arm and its load.",
+      "specs": [
+        {
+          "label": "Wheels",
+          "value": "4"
+        },
+        {
+          "label": "Top speed",
+          "value": "2 m/s"
+        },
+        {
+          "label": "Battery",
+          "value": "24 V · 35 Ah LiFePO₄"
+        },
+        {
+          "label": "URC finish",
+          "value": "3rd worldwide"
+        }
+      ],
+      "materials": [
+        "Flexible mesh wheels",
+        "Carbon fibre arm",
+        "Stereo vision"
+      ],
+      "innovations": [
+        "Two RealSense cameras supply depth information for local navigation.",
+        "RTK-GPS gives the navigation software a position to work from.",
+        "An auger brings soil up to the onboard laboratory."
+      ],
+      "sourceUrl": "https://uiumarsrover.org/rovers/aurion/",
+      "heroMedia": "model-aurion",
+      "submissionRef": "sar-2026-urc",
+      "code": "PRJ-01 // GEN V",
+      "status": "Active Flagship",
+      "category": "Rover Platform",
+      "accentColor": "#f36632",
+      "gallery": [
+        "rover-sunset-playa",
+        "urc26-team-banner",
+        "rover-studio-night",
+        "urc26-rover-field",
+        "urc26-service-task"
+      ]
+    },
+    {
+      "id": "axios-gen4",
+      "name": "AXIOS · Generation IV",
+      "generation": "AXIOS",
+      "year": "2025",
+      "cameraFocus": "mobility",
+      "tagline": "How do you choose where to dig?",
+      "summary": "Before a soil sample reaches the lab, someone has to choose a site. AXIOS carried a Raman spectrometer to help examine the ground, a collector to bring material aboard and a wet lab for further tests. The team earned all 100 Science points at URC 2025.",
+      "architectureNotes": "The carbon fibre chassis carries the science equipment over rough terrain. Look at the suspension in the illustration, then watch the 2025 review to see how the actual rover approaches a sampling site.",
+      "specs": [
+        {
+          "label": "Structure",
+          "value": "Carbon fibre"
+        },
+        {
+          "label": "Wheel fabrication",
+          "value": "3D printing"
+        },
+        {
+          "label": "URC finish",
+          "value": "6th worldwide"
+        },
+        {
+          "label": "ARC finish",
+          "value": "3rd overall"
+        }
+      ],
+      "materials": [
+        "LiDAR",
+        "Depth camera",
+        "GPS"
+      ],
+      "innovations": [
+        "Depth and range measurements help identify obstacles.",
+        "Soil and atmospheric sensors give each sample environmental context.",
+        "The wet lab lets the team examine a sample in the field."
+      ],
+      "sourceUrl": "https://marsrover.uiu.ac.bd/projects/axios-details.html",
+      "heroMedia": "model-axios",
+      "submissionRef": "sar-2025-urc",
+      "code": "PRJ-02 // GEN IV",
+      "status": "Field Proven",
+      "category": "Rover Platform",
+      "accentColor": "#f36632"
+    },
+    {
+      "id": "yggdrasil-gen3",
+      "name": "YGGDRASIL · Generation III",
+      "generation": "YGGDRASIL",
+      "year": "2024",
+      "cameraFocus": "mobility",
+      "tagline": "Three views of the same terrain.",
+      "summary": "A driver needs to see the next rock. The navigation software needs to know how far away it is. The science team needs a wider view of the site. YGGDRASIL carried different cameras for each of those jobs.",
+      "architectureNotes": "Follow the wheels from front to back, then look up at the arm. Movement under the chassis changes what a camera sees. The stereo view helps judge distance, while a panorama gives the team a record of the wider site.",
+      "specs": [
+        {
+          "label": "Depth camera",
+          "value": "ZED 2i"
+        },
+        {
+          "label": "Positioning",
+          "value": "RTK"
+        },
+        {
+          "label": "Science imaging",
+          "value": "Panorama camera"
+        },
+        {
+          "label": "URC finish",
+          "value": "5th worldwide"
+        }
+      ],
+      "materials": [
+        "Stereo depth",
+        "Driver video",
+        "Status lights"
+      ],
+      "innovations": [
+        "A stereo pair estimates the distance to objects in front of the rover.",
+        "The driving camera gives the remote operator a view of the approach.",
+        "A panorama records the surroundings of a sample site."
+      ],
+      "sourceUrl": "https://marsrover.uiu.ac.bd/projects/yggdrasil-details.html",
+      "heroMedia": "model-yggdrasil",
+      "submissionRef": "sar-2024-urc",
+      "code": "PRJ-03 // GEN III",
+      "status": "Field Proven",
+      "category": "Rover Platform",
+      "accentColor": "#f36632"
+    },
+    {
+      "id": "telos-gen2",
+      "name": "TELOS · Generation II",
+      "generation": "TELOS",
+      "year": "2023",
+      "cameraFocus": "mobility",
+      "tagline": "A second perspective from the air.",
+      "summary": "In 2023 the team took TELOS to two competitions. The rover finished ninth at URC in Utah and third at the Anatolian Rover Challenge in Türkiye. The same season introduced ICARUS, the team’s first aerial assistant.",
+      "architectureNotes": "Think about the view from the driver’s camera when a ridge fills the frame. An aircraft can look over the ridge while the rover stays in reach of the ground, where its arm can collect rocks and soil.",
+      "specs": [
+        {
+          "label": "Aerial partner",
+          "value": "ICARUS"
+        },
+        {
+          "label": "Sampling",
+          "value": "Soil and rock"
+        },
+        {
+          "label": "URC finish",
+          "value": "9th worldwide"
+        },
+        {
+          "label": "ARC finish",
+          "value": "3rd overall"
+        }
+      ],
+      "materials": [
+        "Teleoperation",
+        "Manipulation",
+        "Autonomy"
+      ],
+      "innovations": [
+        "A remote operator can guide the vehicle over difficult ground.",
+        "The arm gives the driver a way to handle objects at a distance.",
+        "The 2023 review pairs the rover with an autonomous multicopter."
+      ],
+      "sourceUrl": "https://www.youtube.com/watch?v=w3vRvjVvu4A",
+      "heroMedia": "model-telos",
+      "submissionRef": "sar-2023-urc",
+      "code": "PRJ-04 // GEN II",
+      "status": "Field Proven",
+      "category": "Rover Platform",
+      "accentColor": "#f36632"
+    },
+    {
+      "id": "telos-2",
+      "name": "TELOS 2",
+      "generation": "TELOS 2",
+      "year": "2023",
+      "cameraFocus": "manipulator",
+      "tagline": "A wider grip and a higher viewpoint.",
+      "summary": "Look along the centre of TELOS 2, from the raised mast to the jaws of its gripper. A high viewpoint helps the operator judge the approach. At the last few centimetres, the spacing of the jaws matters most.",
+      "architectureNotes": "Compare the two TELOS models from above. On TELOS 2, the wrist and jaws line up with the centre of the chassis. From the side, follow the links back to the shoulder and notice how the wrist sits below the elbow.",
+      "specs": [
+        {
+          "label": "Wheels",
+          "value": "Six"
+        },
+        {
+          "label": "Axles",
+          "value": "Three"
+        },
+        {
+          "label": "Arm",
+          "value": "Centre mounted"
+        },
+        {
+          "label": "End effector",
+          "value": "Wide gripper"
+        }
+      ],
+      "materials": [
+        "Raised mast",
+        "Articulated arm",
+        "Sliding jaws"
+      ],
+      "innovations": [
+        "Rotate the rover to see the clearance between the gripper and the front wheels.",
+        "Inspect the wrist to trace the motion of the two sliding jaws.",
+        "Compare the spacing of the wheels and the position of the mast with TELOS."
+      ],
+      "heroMedia": "model-telos2",
+      "code": "PRJ-04B // TELOS 2",
+      "status": "Team model",
+      "category": "Rover Platform",
+      "accentColor": "#f36632"
+    },
+    {
+      "id": "maven-gen1",
+      "name": "MAVEN · Generation I",
+      "generation": "MAVEN",
+      "year": "2022",
+      "cameraFocus": "chassis",
+      "tagline": "UIU’s first rover in Utah.",
+      "summary": "MAVEN carried the team into its first URC finals. Getting to a sample, collecting it and making sense of it meant bringing software, mechanical design and science onto one chassis.",
+      "architectureNotes": "Watch the 2022 review with the base of the arm in mind. Every time the arm reaches out, the chassis has to support a load away from its centre. Where the driver parks determines what the arm can reach.",
+      "specs": [
+        {
+          "label": "Season",
+          "value": "URC 2022"
+        },
+        {
+          "label": "Field work",
+          "value": "Soil analysis"
+        },
+        {
+          "label": "URC finish",
+          "value": "13th worldwide"
+        },
+        {
+          "label": "Asian teams",
+          "value": "1st"
+        }
+      ],
+      "materials": [
+        "Navigation",
+        "Robotic arm",
+        "Soil analysis"
+      ],
+      "innovations": [
+        "Choose a route that leaves room to work.",
+        "Position the chassis so the arm can reach its target.",
+        "Keep the sample connected to the context of its collection site."
+      ],
+      "sourceUrl": "https://www.youtube.com/watch?v=elEY-_VirTA",
+      "heroMedia": "model-maven",
+      "submissionRef": "sar-2022-urc",
+      "code": "PRJ-05 // GEN I",
+      "status": "Field Proven",
+      "category": "Rover Platform",
+      "accentColor": "#f36632"
+    },
+    {
+      "id": "maarc",
+      "name": "MAARC · Aerial assistant II",
+      "generation": "MAARC",
+      "year": "2025",
+      "cameraFocus": "aerial",
+      "tagline": "A view straight down.",
+      "summary": "MAARC is the quadrotor paired with AXIOS. Its downward-facing camera gives the team a different view of terrain that the rover must cross wheel by wheel.",
+      "architectureNotes": "Watch what happens to a point on the ground as a camera moves overhead. Measuring that apparent motion across a series of frames is called optical flow. Together with a position fix, it can help an aircraft track its movement.",
+      "specs": [
+        {
+          "label": "Airframe",
+          "value": "Quadrotor"
+        },
+        {
+          "label": "Rover",
+          "value": "AXIOS"
+        },
+        {
+          "label": "Positioning",
+          "value": "RTK-GPS"
+        },
+        {
+          "label": "Vision",
+          "value": "Optical flow"
+        }
+      ],
+      "materials": [
+        "Four rotors",
+        "Downward imaging"
+      ],
+      "innovations": [
+        "Four motors share the work of lifting the aircraft.",
+        "A downward camera follows features on the ground.",
+        "The elevated viewpoint can reveal terrain beyond the rover’s line of sight."
+      ],
+      "sourceUrl": "https://uiumarsrover.org/rovers/",
+      "heroMedia": "model-maarc",
+      "submissionRef": "sar-2025-urc",
+      "code": "PRJ-06 // UAV II",
+      "status": "Aerial Assistant",
+      "category": "Aerial & Autonomy",
+      "accentColor": "#f36632"
+    },
+    {
+      "id": "icarus",
+      "name": "ICARUS · Aerial assistant I",
+      "generation": "ICARUS",
+      "year": "2023",
+      "cameraFocus": "aerial",
+      "tagline": "Six rotors above TELOS.",
+      "summary": "ICARUS joined TELOS in the team’s 2023 System Acceptance Review. This six-rotor aircraft was UIU’s first rover assistant UAV.",
+      "architectureNotes": "Rotate the airframe and follow each boom out to its motor. A flight controller changes the thrust at individual motors to tilt or turn the aircraft. The rover below steers by changing how its wheels meet the ground.",
+      "specs": [
+        {
+          "label": "Airframe",
+          "value": "Hexacopter"
+        },
+        {
+          "label": "Rover",
+          "value": "TELOS"
+        },
+        {
+          "label": "Debut",
+          "value": "2023"
+        },
+        {
+          "label": "Role",
+          "value": "Aerial reconnaissance"
+        }
+      ],
+      "materials": [
+        "Six rotors",
+        "Autonomous flight"
+      ],
+      "innovations": [
+        "The six motors are spaced around the central body.",
+        "Opposing rotor directions help balance torque.",
+        "Tilting the aircraft directs some of its thrust sideways."
+      ],
+      "sourceUrl": "https://uiumarsrover.org/rovers/",
+      "heroMedia": "model-icarus",
+      "submissionRef": "sar-2023-urc",
+      "code": "PRJ-07 // UAV I",
+      "status": "Aerial Assistant",
+      "category": "Aerial & Autonomy",
+      "accentColor": "#f36632"
+    },
+    {
+      "id": "aurion-arm",
+      "name": "AURION · Robotic arm",
+      "generation": "ARM",
+      "year": "2026",
+      "cameraFocus": "manipulator",
+      "tagline": "A hand at the end of a long reach.",
+      "summary": "Touching a panel is only half the task. To turn a control, the gripper has to reach the right point at the right angle. AURION uses a carbon fibre manipulator with six degrees of freedom.",
+      "architectureNotes": "Imagine reaching for a handle. Your wrist can turn while your hand stays in place. Inverse kinematics works backwards from a desired hand position and orientation to find a set of joint angles that will put it there.",
+      "specs": [
+        {
+          "label": "Platform",
+          "value": "AURION"
+        },
+        {
+          "label": "Degrees of freedom",
+          "value": "6"
+        },
+        {
+          "label": "Structure",
+          "value": "Carbon fibre"
+        },
+        {
+          "label": "Task",
+          "value": "Equipment servicing"
+        }
+      ],
+      "materials": [
+        "Joint motion",
+        "Inverse kinematics"
+      ],
+      "innovations": [
+        "The base sets the direction of the reach.",
+        "The elbow changes the distance to the target.",
+        "The wrist aligns the gripper before contact."
+      ],
+      "sourceUrl": "https://uiumarsrover.org/rovers/aurion/",
+      "heroMedia": "model-arm",
+      "submissionRef": "sar-2026-urc",
+      "code": "PRJ-08 // AURION",
+      "status": "Subsystem Payload",
+      "category": "Robotic Manipulator",
+      "accentColor": "#f36632"
+    },
+    {
+      "id": "aurion-lab",
+      "name": "AURION · Soil laboratory",
+      "generation": "LAB",
+      "year": "2026",
+      "cameraFocus": "science",
+      "tagline": "From an auger to a beam of light.",
+      "summary": "How much can a rover learn from a small scoop of soil? AURION brings subsurface material up with an auger, separates tests in a sample carousel and measures how solutions interact with light.",
+      "architectureNotes": "A UV–visible spectrophotometer compares light passing through a sample with light passing through a reference. The result is evidence to interpret alongside moisture, the collection site and the chemistry of each test.",
+      "specs": [
+        {
+          "label": "Platform",
+          "value": "AURION"
+        },
+        {
+          "label": "Collection",
+          "value": "Soil auger"
+        },
+        {
+          "label": "Preparation",
+          "value": "Sample carousel"
+        },
+        {
+          "label": "Readout",
+          "value": "UV–visible spectrum"
+        }
+      ],
+      "materials": [
+        "Wet chemistry",
+        "Soil moisture"
+      ],
+      "innovations": [
+        "The auger lifts material from below the surface.",
+        "Separate chambers keep tests apart.",
+        "A reference measurement helps distinguish a reaction from the colour of the reagents."
+      ],
+      "sourceUrl": "https://uiumarsrover.org/rovers/aurion/",
+      "heroMedia": "model-lab",
+      "submissionRef": "sar-2026-urc",
+      "code": "PRJ-09 // AURION",
+      "status": "Subsystem Payload",
+      "category": "Astrobiology Lab",
+      "accentColor": "#f36632"
+    }
+  ]
+}

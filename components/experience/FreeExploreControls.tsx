@@ -1,20 +1,20 @@
 'use client';
 
 import { OrbitControls } from '@react-three/drei';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import { MOUSE, TOUCH } from 'three';
+import { MOUSE, TOUCH, PerspectiveCamera, MathUtils } from 'three';
 import { phases } from '@/lib/scrollTimeline';
 
 const PAN_RADIUS = 3.6;
 const MIN_DISTANCE = 1.65;
-const MAX_DISTANCE = 16;
+const MAX_DISTANCE = 28;
 const WHEEL_BOUNDARY_EPSILON = 0.025;
 type TouchAction = (typeof TOUCH)[keyof typeof TOUCH];
 // OrbitControls has no public `TOUCH.NONE` value. Its default switch branch
 // keeps one-finger touch in the neutral state while still tracking that first
-// pointer, so a second finger can start the configured pinch/pan gesture.
+// pointer, so a second finger can start the configured pinch/orbit gesture.
 const PAGE_SCROLL_TOUCH = -1 as TouchAction;
 
 /**
@@ -22,17 +22,50 @@ const PAGE_SCROLL_TOUCH = -1 as TouchAction;
  * Before that, the ScrollDirector owns the camera. After the user
  * reaches the unlock phase, the OrbitControls handle pan/zoom/rotate.
  */
-export function FreeExploreControls({
-  progressRef,
-}: {
-  progressRef: React.RefObject<number>;
-}) {
+export function FreeExploreControls({ progressRef }: { progressRef: React.RefObject<number> }) {
   const ref = useRef<OrbitControlsImpl>(null);
-  const { gl } = useThree();
+  const { gl, camera, size } = useThree();
+  const entering = useRef(false);
+  const offset = useRef(-1);
+  useLayoutEffect(
+    () => () => {
+      if (camera instanceof PerspectiveCamera) camera.clearViewOffset();
+      offset.current = -1;
+    },
+    [camera, size.width, size.height],
+  );
 
   useFrame(() => {
     if (!ref.current) return;
     const active = (progressRef.current ?? 0) >= phases[phases.length - 1].start;
+    if (camera instanceof PerspectiveCamera) {
+      const portrait = size.width / size.height < 0.89;
+      const t = MathUtils.smoothstep(progressRef.current ?? 0, 0.84, 0.92);
+      if (offset.current !== t) {
+        offset.current = t;
+        if (t === 0) camera.clearViewOffset();
+        else
+          camera.setViewOffset(
+            size.width,
+            size.height,
+            portrait ? 0 : -0.103 * size.width * t,
+            portrait ? 0.081 * size.height * t : 0,
+            size.width,
+            size.height,
+          );
+      }
+      // Anchor deep links as well as gradual arrivals. The pivot is the
+      // physical assembly, with room for the full exploded wheel span.
+      if (active && !entering.current) {
+        const factor = portrait ? Math.max(1.18, (0.676 * size.height) / size.width) : 1;
+        camera.position.set(6.7 * factor, 1.49 + 1.3 * factor, 8.82 * factor);
+        camera.fov = portrait ? 39 : 34;
+        camera.updateProjectionMatrix();
+        ref.current.target.set(0, 1.49, 0);
+        ref.current.update();
+      }
+    }
+    entering.current = active;
     ref.current.enabled = active;
     if (active) {
       const target = ref.current.target;
@@ -71,8 +104,7 @@ export function FreeExploreControls({
       const distance = controls.getDistance();
       const atMinimum = distance <= MIN_DISTANCE + WHEEL_BOUNDARY_EPSILON;
       const atMaximum = distance >= MAX_DISTANCE - WHEEL_BOUNDARY_EPSILON;
-      const shouldScrollPage = (event.deltaY < 0 && atMinimum)
-        || (event.deltaY > 0 && atMaximum);
+      const shouldScrollPage = (event.deltaY < 0 && atMinimum) || (event.deltaY > 0 && atMaximum);
       if (!shouldScrollPage) return;
 
       // This capture listener runs before OrbitControls' wheel listener. Keep
@@ -116,7 +148,7 @@ export function FreeExploreControls({
       maxDistance={MAX_DISTANCE}
       minPolarAngle={0.48}
       maxPolarAngle={Math.PI * 0.48}
-      target={[0, 0.82, 0]}
+      target={[0, 1.49, 0]}
       mouseButtons={{
         LEFT: MOUSE.ROTATE,
         MIDDLE: MOUSE.DOLLY,
@@ -124,7 +156,7 @@ export function FreeExploreControls({
       }}
       touches={{
         ONE: PAGE_SCROLL_TOUCH,
-        TWO: TOUCH.DOLLY_PAN,
+        TWO: TOUCH.DOLLY_ROTATE,
       }}
       makeDefault
     />

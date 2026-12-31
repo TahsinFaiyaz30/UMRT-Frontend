@@ -1,4 +1,5 @@
 'use client';
+import { audible } from '@/lib/sound';
 import { useRouteReady } from '@/components/navigation/RouteFlightContext';
 
 import {
@@ -39,6 +40,7 @@ function getResultAnnouncement(result: CertificateLookupResult | null) {
     return `Certificate not found for ${result.query}. Check the value and try again.`;
   }
 
+  if (!isRemoteContentApi) return 'Match found in the local certificate archive. Contact UMRT to confirm authenticity.';
   const validRecords = result.records.filter((record) => record.status === 'valid').length;
   if (validRecords === result.records.length) {
     return result.records.length === 1
@@ -61,7 +63,7 @@ function ResultCard({ record, index }: { record: CertificateRecord; index: numbe
           <i />
         </div>
         <div>
-          <p>{valid ? 'Authenticated record' : 'Registry record located'}</p>
+          <p>{!isRemoteContentApi ? 'Local record' : valid ? 'Authenticated record' : 'Registry record located'}</p>
           <h3>{record.title}</h3>
         </div>
         <span className={styles.resultIndex}>{String(index + 1).padStart(2, '0')}</span>
@@ -104,7 +106,7 @@ function ResultCard({ record, index }: { record: CertificateRecord; index: numbe
       </dl>
 
       <footer className={styles.credentialFooter}>
-        <span>UMRT / Official certificate registry</span>
+        <span>UMRT / {isRemoteContentApi ? 'Certificate registry' : 'Local archive'}</span>
         <span>{ISSUER.location}</span>
       </footer>
     </article>
@@ -167,9 +169,9 @@ function RegistryResponse({ result }: { result: CertificateLookupResult | null }
     <div className={styles.foundState}>
       <header className={styles.foundHeader}>
         <div>
-          <p>{allValid ? 'Registry response / verified' : 'Registry response / review required'}</p>
+          <p>{!isRemoteContentApi ? 'Local archive / match found' : allValid ? 'Registry response / verified' : 'Registry response / review required'}</p>
           <h2 id="certificate-result-heading">
-            {allValid
+            {!isRemoteContentApi ? 'Local record found.' : allValid
               ? resultCount === 1
                 ? 'Certificate verified.'
                 : `${resultCount} certificates verified.`
@@ -227,7 +229,10 @@ export function CertificateValidator() {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setResult(lookupCertificates(indexes, query));
+    const match = lookupCertificates(indexes, query);
+    const found = match.kind !== 'empty' && match.kind !== 'not-found';
+    audible()?.play('lookup', found ? 'switch' : 'stopA', 0.13, 0, found ? 1 : 0.92, found ? 7100 : 3400);
+    setResult(match);
   };
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -294,7 +299,7 @@ export function CertificateValidator() {
             <div>
               <p className={styles.kicker}>
                 <i aria-hidden="true" />
-                UMRT / Certificate registry / Online
+                UMRT / Certificate registry / {isRemoteContentApi ? 'Online' : 'Local archive'}
               </p>
               <h1 id="certificate-verification-title">
                 Verify<br />
@@ -303,12 +308,12 @@ export function CertificateValidator() {
             </div>
             <div className={styles.introCopy}>
               <p>
-                Confirm an official UIU Mars Rover Team credential in seconds. Search the
-                registry with one certificate ID or the recipient&apos;s full name.
+                Search by certificate ID or full name.{' '}
+                {!isRemoteContentApi && <>This preview checks a local archive. Contact <a href="mailto:marsrover@uiu.ac.bd">marsrover@uiu.ac.bd</a> for official confirmation.</>}
               </p>
               <div className={styles.protocol}>
                 <span>Validation protocol</span>
-                <b><i aria-hidden="true" /> Registry link stable</b>
+                <b><i aria-hidden="true" /> {registrySyncing ? 'Loading…' : isRemoteContentApi ? 'Remote registry' : 'Local lookup'}</b>
               </div>
             </div>
           </header>
@@ -356,7 +361,7 @@ export function CertificateValidator() {
               <dl className={styles.registryReadout} aria-label="Certificate registry status">
                 <div>
                   <dt>Registry source</dt>
-                  <dd>{isRemoteContentApi ? 'Live registry' : 'Static JSON mirror'}</dd>
+                  <dd>{isRemoteContentApi ? 'Live registry' : 'Local archive'}</dd>
                 </div>
                 <div>
                   <dt>Active records</dt>

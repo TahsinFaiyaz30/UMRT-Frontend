@@ -13,8 +13,13 @@ const QUALITY_UPGRADE_SETTLE_MS = 180;
  * until resizing settles to avoid reallocating every render target repeatedly
  * while a window is being dragged smaller.
  */
-export function useResponsiveDpr(quality: Quality) {
-  const [dpr, setDpr] = useState(() => dprFor(quality));
+function measureDpr(quality: Quality, maxPixels: number) {
+  const area = Math.max(1, window.innerWidth * window.innerHeight);
+  return Math.min(dprFor(quality), Math.sqrt(maxPixels / area));
+}
+
+export function useResponsiveDpr(quality: Quality, maxPixels = Infinity) {
+  const [dpr, setDpr] = useState(() => measureDpr(quality, maxPixels));
   const currentDprRef = useRef(dpr);
 
   useEffect(() => {
@@ -30,7 +35,7 @@ export function useResponsiveDpr(quality: Quality) {
 
     const measure = () => {
       measurementFrame = 0;
-      const nextDpr = dprFor(quality);
+      const nextDpr = measureDpr(quality, maxPixels);
       if (nextDpr < currentDprRef.current + DPR_EPSILON) {
         window.clearTimeout(upgradeTimer);
         upgradeTimer = 0;
@@ -41,7 +46,7 @@ export function useResponsiveDpr(quality: Quality) {
       window.clearTimeout(upgradeTimer);
       upgradeTimer = window.setTimeout(() => {
         upgradeTimer = 0;
-        commit(dprFor(quality));
+        commit(measureDpr(quality, maxPixels));
       }, QUALITY_UPGRADE_SETTLE_MS);
     };
 
@@ -72,7 +77,7 @@ export function useResponsiveDpr(quality: Quality) {
       window.visualViewport?.removeEventListener('resize', scheduleMeasurement);
       resolutionQuery?.removeEventListener?.('change', handleResolutionChange);
     };
-  }, [quality]);
+  }, [quality, maxPixels]);
 
   return dpr;
 }
