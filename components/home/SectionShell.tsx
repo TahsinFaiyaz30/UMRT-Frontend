@@ -27,7 +27,7 @@ export function PanelHead({ code, status = 'LOGGED' }: { code: string; status?: 
   );
 }
 
-/** The `MISSION WINDOW / 2020—NOW` table used across the archive. */
+/** The `MISSION WINDOW / 2021—NOW` table used across the archive. */
 export function SpecList({ specs, className = '' }: { specs: Spec[]; className?: string }) {
   if (specs.length === 0) return null;
   return (

@@ -1,5 +1,7 @@
 'use client';
 
+import archive from '@/data/content/achievements.json';
+
 import { useRef, useMemo } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ScrollControls, useScroll, Text, useTexture } from '@react-three/drei';
@@ -15,48 +17,7 @@ interface Achievement {
   description: string;
 }
 
-const ACHIEVEMENTS: Achievement[] = [
-  {
-    year: '2025',
-    title: 'URC Top 5 Finish',
-    description: 'Achieved a top 5 placement at URC 2025',
-  },
-  {
-    year: '2024',
-    title: 'Technical Innovation',
-    description: 'Won the autonomous navigation category',
-  },
-  {
-    year: '2024',
-    title: 'URC Top 10',
-    description: 'Top 10 at Mars Desert Research Station',
-  },
-  {
-    year: '2023',
-    title: 'European Rover Challenge',
-    description: 'Top 15 finish at ERC in Poland',
-  },
-  {
-    year: '2022',
-    title: 'Best Rookie Team',
-    description: 'Most promising newcomer at URC 2022',
-  },
-  {
-    year: '2022',
-    title: 'URC Qualification',
-    description: 'First-ever qualification for URC',
-  },
-  {
-    year: '2021',
-    title: 'First Rover Prototype',
-    description: 'Built and tested our first rover',
-  },
-  {
-    year: '2020',
-    title: 'Team Founded',
-    description: 'UMRT was established',
-  },
-];
+const ACHIEVEMENTS: Achievement[] = archive.records;
 
 /* ================================================================== */
 /*  Constants for helix geometry                                       */

@@ -384,9 +384,9 @@ const outreachPhotos = [
  * their portraits in the `Mentor & Leads` subfolder.
  */
 export const roster = [
-  { n: 1, name: 'Abid Hossain', role: 'Mentor', unit: null, portrait: 'Raw Photos/Mentor & Leads/MENTOR.png' },
+  { n: 1, id: 'abid-hossain', name: 'Md. Abid Hossain', role: 'Mentor', unit: null, portrait: 'Raw Photos/Mentor & Leads/MENTOR.png' },
   { n: 2, name: 'Saif Al Saad', role: 'Team Lead', unit: null, portrait: 'Raw Photos/Mentor & Leads/2.png' },
-  { n: 3, name: 'Sheikh Shakib', role: 'Co-Team Lead', unit: null, portrait: 'Raw Photos/Mentor & Leads/3.jpg' },
+  { n: 3, id: 'sheikh-shakib', name: 'Sheikh Shakib Hossain', role: 'Co-Team Lead', unit: null, portrait: 'Raw Photos/Mentor & Leads/3.jpg' },
   { n: 4, name: 'Mosfiqur Rahman', role: 'Senior Lead', unit: null, portrait: 'Raw Photos/Mentor & Leads/4.png' },
   { n: 5, name: 'Nadim Hossain', role: 'Sub-Team Lead', unit: 'Media and Branding', portrait: 'Raw Photos/Mentor & Leads/5.png' },
   { n: 6, name: 'Salman Kabir', role: 'Sub-Team Lead', unit: 'Autonomous Team', portrait: 'Raw Photos/Mentor & Leads/6.png' },
@@ -396,25 +396,25 @@ export const roster = [
   { n: 10, name: 'Mahin Hasan Upol', role: 'Member', unit: 'Autonomous Team' },
   { n: 11, name: 'Talha Jubayer', role: 'Member', unit: 'Autonomous Team' },
   { n: 12, name: 'Muhutasim Sadik', role: 'Member', unit: 'Autonomous Team' },
-  { n: 13, name: 'Shahriar Siyam', role: 'Member', unit: 'Autonomous Team' },
+  { n: 13, id: 'shahriar-siyam', name: 'Shahriar Jaman Siyam', role: 'Member', unit: 'Autonomous Team' },
   { n: 14, name: 'Bakhtiar Fahim', role: 'Member', unit: 'Autonomous Team' },
   { n: 15, name: 'Arman Hossain', role: 'Member', unit: 'Autonomous Team' },
   { n: 16, name: 'Marina Montaz', role: 'Member', unit: 'Media and Branding' },
   { n: 17, name: 'Zihad Shariar', role: 'Member', unit: 'Media and Branding' },
-  { n: 18, name: 'Riad Hossen', role: 'Member', unit: 'Mechanical Team' },
+  { n: 18, id: 'riad-hossen', name: 'Md Riad Hossen', role: 'Member', unit: 'Mechanical Team' },
   { n: 19, name: 'Nazmuz Sakib', role: 'Member', unit: 'Mechanical Team' },
   { n: 20, name: 'Miraz Al Hyder', role: 'Member', unit: 'Mechanical Team' },
-  { n: 21, name: 'Alif Nebir', role: 'Member', unit: 'Mechanical Team' },
-  { n: 22, name: 'Mimtiage Hemal', role: 'Member', unit: 'Mechanical Team' },
+  { n: 21, id: 'alif-nebir', name: 'Md Alif Nebir', role: 'Member', unit: 'Mechanical Team' },
+  { n: 22, id: 'mimtiage-hemal', name: 'Md. Mimtiage Islam Hemal', role: 'Member', unit: 'Mechanical Team' },
   { n: 23, name: 'Adipta Shaha', role: 'Member', unit: 'Logistics' },
   { n: 24, name: 'Shanjida Shopna', role: 'Member', unit: 'Science Team' },
-  { n: 25, name: 'Nowshin Faria', role: 'Member', unit: 'Science Team' },
-  { n: 26, name: 'Epshita Sara', role: 'Member', unit: 'Science Team' },
+  { n: 25, id: 'nowshin-faria', name: 'Nowshin Anjum Faria', role: 'Member', unit: 'Science Team' },
+  { n: 26, id: 'epshita-sara', name: 'Epshita Solaiman Sara', role: 'Member', unit: 'Science Team' },
   { n: 27, name: 'Syed Thuha', role: 'Member', unit: 'Electrical Team' },
-  { n: 28, name: 'Sabik Sifat', role: 'Member', unit: 'Electrical Team' },
+  { n: 28, id: 'sabik-sifat', name: 'Md Sabik Hossain Sifat', role: 'Member', unit: 'Electrical Team' },
   { n: 29, name: 'Partha Podder', role: 'Member', unit: 'Electrical Team' },
   { n: 30, name: 'Abir Saba', role: 'Member', unit: 'Autonomous Team' },
-  { n: 31, name: 'Abrar Adib', role: 'Member', unit: 'Media and Branding' },
+  { n: 31, id: 'abrar-adib', name: 'Abrar Habib Adib', role: 'Member', unit: 'Media and Branding' },
   { n: 32, name: 'Aninda Talukdar', role: 'Member', unit: 'Aerial and Communication Team' },
 ];
 
@@ -424,7 +424,7 @@ export function crewSlug(name) {
 }
 
 const crewPortraits = roster.map((person) => ({
-  id: `crew-${crewSlug(person.name)}`,
+  id: `crew-${person.id ?? crewSlug(person.name)}`,
   file: person.portrait ?? `Raw Photos/${person.n}.png`,
   alt: `Studio portrait of ${person.name}, ${person.role.toLowerCase()}${person.unit ? `, ${person.unit.toLowerCase()}` : ''}, UIU Mars Rover Team.`,
   caption: person.name,
@@ -432,7 +432,7 @@ const crewPortraits = roster.map((person) => ({
 }));
 
 const crewCards = roster.map((person) => ({
-  id: `crew-card-${crewSlug(person.name)}`,
+  id: `crew-card-${person.id ?? crewSlug(person.name)}`,
   file: `Cards/${person.n}.png`,
   alt: `UIU Mars Rover Team roster card for ${person.name}, ${person.role}${person.unit ? `, ${person.unit}` : ''}.`,
   caption: person.name,
@@ -464,8 +464,8 @@ const logos = [
   {
     id: 'mark-cair',
     file: 'Logoo/cair.png',
-    alt: 'Center for Advanced Intelligent Robotics emblem.',
-    caption: 'Center for Advanced Intelligent Robotics',
+    alt: 'Center for Artificial Intelligence and Robotics emblem.',
+    caption: 'Center for Artificial Intelligence and Robotics',
     tags: ['mark', 'partner'],
   },
 ];

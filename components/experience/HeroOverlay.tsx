@@ -1,6 +1,8 @@
 'use client';
 
-import type { CSSProperties } from 'react';
+import { useExpedition } from '../expedition/Expedition';
+import type { CSSProperties, MouseEvent, ReactNode } from 'react';
+import './mission.css';
 import { phaseAt, phases } from '@/lib/scrollTimeline';
 
 export type SectionId =
@@ -15,241 +17,199 @@ export type SectionId =
 
 type Chapter = {
   id: SectionId;
-  index: string;
   eyebrow: string;
   title: string[];
   body: string;
   stat: string;
   statLabel: string;
-  align: 'left' | 'right';
 };
 
 export const sectionMeta: Chapter[] = [
   {
     id: 'hero_intro',
-    index: '00',
     eyebrow: 'UIU Mars Rover Team / Dhaka',
     title: ['BUILT FOR', 'WORLDS', 'WITHOUT ROADS'],
-    body: 'A student-built exploration system engineered to see, reach, and survive where human footsteps cannot.',
+    body: 'We’re a student team at United International University. Explore the rovers we build and drive one on Mars.',
     stat: '23.8103° N',
     statLabel: 'EARTH ORIGIN',
-    align: 'left',
   },
   {
     id: 'zoom_in',
-    index: '01',
-    eyebrow: 'Object acquired / UMRT Rover',
-    title: ['NOT A VEHICLE.', 'A FIELD', 'LABORATORY.'],
-    body: 'Every surface is deliberate. Every gram negotiates between mobility, science, power, and a planet that forgives nothing.',
+    eyebrow: 'Mobility / field engineering',
+    title: ['A LAB', 'ON WHEELS.'],
+    body: 'Follow the load from the electronics bay to the contact patches. Every wheel needs enough grip to keep the rover moving.',
     stat: '01',
     statLabel: 'INTEGRATED SYSTEM',
-    align: 'left',
   },
   {
     id: 'full_model_reveal',
-    index: '02',
-    eyebrow: 'Complete platform / visual lock',
-    title: ['ONE MACHINE.', 'SIX DISCIPLINES.'],
-    body: 'Mechanical, electrical, autonomy, communication, science, and software converge into a single surface-ready architecture.',
+    eyebrow: 'UMRT / engineering model',
+    title: ['ONE ROVER.', 'MANY SYSTEMS.'],
+    body: 'A wheel changes the angle of a camera. A camera guides an arm. Look at how the systems depend on one another.',
     stat: '360°',
     statLabel: 'SYSTEM VIEW',
-    align: 'right',
   },
   {
     id: 'part_focus_1',
-    index: '03',
-    eyebrow: 'Perception stack / mast',
-    title: ['SEE BEFORE', 'YOU MOVE.'],
-    body: 'Stereo vision and terrain intelligence turn raw distance into a traversable world — one decision at a time.',
-    stat: '2×',
-    statLabel: 'STEREO VISION',
-    align: 'left',
+    eyebrow: 'Payload / structure',
+    title: ['CARRY THE', 'SCIENCE.'],
+    body: 'Keeping the heavy systems between the wheels helps the rover stay upright. Look for the frame that supports them.',
+    stat: 'CG',
+    statLabel: 'CENTRE OF GRAVITY',
   },
   {
     id: 'part_focus_2_left',
-    index: '04',
     eyebrow: 'Manipulator / science payload',
     title: ['TOUCH THE', 'UNKNOWN.'],
-    body: 'The science arm transforms remote terrain into physical evidence: reach, inspect, collect, return data.',
-    stat: '6 DOF',
+    body: 'The shoulder lifts the load. The elbow adjusts reach. The wrist turns the tool into the right position for sampling.',
+    stat: 'ARM',
     statLabel: 'MANIPULATION',
-    align: 'right',
   },
   {
     id: 'part_focus_3_right',
-    index: '05',
-    eyebrow: 'Rocker-bogie / mobility',
+    eyebrow: 'Suspension / mobility',
     title: ['MOVE WHERE', 'MAPS END.'],
-    body: 'Independent articulation keeps the chassis composed while every wheel negotiates a different version of the ground.',
+    body: 'Linked suspension arms let the wheels follow the surface as the rover crosses rocks and uneven ground.',
     stat: '6×6',
     statLabel: 'ALL-TERRAIN DRIVE',
-    align: 'left',
   },
   {
     id: 'final_recenter',
-    index: '06',
-    eyebrow: 'Semantic teardown / live',
-    title: ['NOW, OPEN', 'THE MACHINE.'],
-    body: 'Scroll through the architecture. The rover separates by subsystem, exposes its internal science stack, then returns home.',
-    stat: '14+',
-    statLabel: 'SEPARATE SYSTEMS',
-    align: 'right',
+    eyebrow: 'UMRT / exploded view',
+    title: ['INSIDE', 'THE MACHINE.'],
+    body: 'Scroll to separate the model into its major assemblies. Follow each hub out from the chassis to see how the wheels connect.',
+    stat: '3D',
+    statLabel: 'ASSEMBLIES',
   },
   {
     id: 'free_explore_unlock',
-    index: '07',
-    eyebrow: 'Manual control / unlocked',
+    eyebrow: '3D lab / manual control',
     title: ['THE ROVER', 'IS YOURS.'],
-    body: 'Drag to orbit. Pinch or scroll to zoom. Trigger the teardown again and inspect the machine from any angle.',
+    body: 'Orbit the rover, move its assemblies apart and inspect the machine from any angle.',
     stat: 'LIVE',
     statLabel: 'INTERACTIVE MODEL',
-    align: 'left',
   },
 ];
 
-const chapterSections = sectionMeta.slice(1, -1);
-
-function clamp(value: number, min = 0, max = 1) {
-  return Math.min(max, Math.max(min, value));
+function visibility(id: SectionId, progress: number): CSSProperties {
+  const { start, end } = phases.find(phase => phase.name === id)!;
+  const enter = start ? (progress - start) / 0.019 : 1;
+  const leave = (end - progress) / 0.02;
+  const opacity = Math.max(0, Math.min(enter, leave, 1));
+  return { opacity, '--entrance': 1 - opacity } as CSSProperties;
 }
 
-function chapterStyle(id: SectionId, progress: number): CSSProperties {
-  const phase = phases.find((item) => item.name === id) ?? phases[0];
-  const local = clamp((progress - phase.start) / Math.max(0.001, phase.end - phase.start));
-  const envelope = Math.sin(local * Math.PI);
-  const visibility = clamp(envelope * 1.75);
-  return {
-    '--chapter-progress': local.toFixed(4),
-    '--chapter-visibility': visibility.toFixed(4),
-    '--chapter-depth': (local - 0.5).toFixed(4),
-    '--chapter-zoom': (0.72 + visibility * 0.28).toFixed(4),
-  } as CSSProperties;
+function goToChapter(event: MouseEvent<HTMLAnchorElement>) {
+  if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const { hash } = event.currentTarget;
+  const request = new CustomEvent('umrt:navigate-hash', { cancelable: true, detail: { hash } });
+  if (window.dispatchEvent(request)) return;
+  event.preventDefault();
+  if (location.hash !== hash) history.pushState(null, '', hash);
 }
 
-export function HeroOverlay({ progress }: { loading?: boolean; progress: number }) {
+export function HeroOverlay({ progress, controls }: { progress: number; controls: ReactNode }) {
+  const { name } = useExpedition();
+  const chapterData = sectionMeta.map((c) =>
+    c.id === 'part_focus_3_right'
+      ? { ...c, stat: name === 'AURION' ? '4×4' : '6×6' }
+      : name === 'MAVEN' && c.id === 'part_focus_2_left'
+        ? {
+            ...c,
+            eyebrow: 'Maven / cargo frame',
+            title: ['ROOM TO', 'EXPERIMENT.'],
+            stat: '01',
+            statLabel: 'CARGO FRAME',
+            body: 'Maven carries its payload on an open frame. We reconstructed the arm and enclosure from field photographs around the original chassis.',
+          }
+        : c,
+  );
   const phase = phaseAt(progress);
-  const phaseIndex = Math.max(0, phases.findIndex((item) => item.name === phase.name));
-  const heroFade = clamp(1 - progress / 0.145);
-  const heroExit = clamp(progress / 0.145);
-  const heroScale = 1 + heroExit * 0.34;
-  const heroStyle = {
-    '--hero-fade': heroFade.toFixed(4),
-    '--hero-scale': heroScale.toFixed(4),
-    '--hero-exit': heroExit.toFixed(4),
-  } as CSSProperties;
+  const active = phases.indexOf(phase);
+  const lab = phase.name === 'free_explore_unlock';
 
   return (
-    <div className="mission-overlay" style={{ '--mission-progress': progress } as CSSProperties}>
-      <div className="mission-atmosphere" aria-hidden="true">
-        <div className="mission-grain" />
-        <div className="mission-vignette" />
-        <div className="mission-crosshair mission-crosshair-a" />
-        <div className="mission-crosshair mission-crosshair-b" />
-      </div>
-
-      <aside className="mission-telemetry mission-telemetry-left" aria-hidden="true">
-        <span>UMRT / SURFACE UNIT</span>
-        <span>SYS 07.10</span>
-      </aside>
-      <aside className="mission-telemetry mission-telemetry-right" aria-hidden="true">
-        <span>23.8103 N</span>
-        <span>90.4125 E</span>
-      </aside>
-
-      <section id="hero_intro" data-phase="hero_intro" className="mission-hero" style={heroStyle}>
-        <div className="mission-hero-inner">
-          <p className="mission-kicker">
-            <span className="signal-dot" />
-            {sectionMeta[0].eyebrow}
-          </p>
-          <h1 className="mission-title" aria-label="Built for worlds without roads">
-            <span className="mission-title-line">BUILT FOR</span>
-            <span className="mission-title-line mission-title-outline">WORLDS</span>
-            <span className="mission-title-line mission-title-indent">WITHOUT ROADS</span>
-          </h1>
-          <div className="mission-hero-footer">
-            <p>{sectionMeta[0].body}</p>
-            <a href="#zoom_in" className="mission-scroll-cue">
-              <span>ENTER THE MISSION</span>
-              <i aria-hidden="true" />
-            </a>
-          </div>
+    <div className="mission-overlay">
+      <div className="mission-stage" data-lab={lab || undefined}>
+        <div className="mission-atmosphere" aria-hidden="true">
+          <div className="mission-grain" />
         </div>
-        <div className="mission-orbit-label" aria-hidden="true">
-          <span>OBJECT / ROVER 01</span>
-          <span>TRACKING LOCKED</span>
-        </div>
-      </section>
+        {/* Real grid space shared with the 3D camera, including text reflow and safe areas. */}
+        <div className="mission-window" data-rover-frame="tour" aria-hidden="true" />
 
-      {chapterSections.map((chapter) => (
-        <section
-          key={chapter.id}
-          id={chapter.id}
-          data-phase={chapter.id}
-          data-active={phase.name === chapter.id ? 'true' : undefined}
-          className={`mission-chapter mission-chapter-${chapter.align} mission-chapter-${chapter.id}`}
-          style={chapterStyle(chapter.id, progress)}
-        >
-          <div className="mission-chapter-sticky">
-            <div className="mission-chapter-echo" aria-hidden="true">
-              {chapter.title.join(' ')}
-            </div>
-            <article className="mission-chapter-copy">
-              <div className="mission-chapter-index">/{chapter.index}</div>
-              <p className="mission-chapter-eyebrow">{chapter.eyebrow}</p>
-              <h2>
-                {chapter.title.map((line) => (
-                  <span key={line}>{line}</span>
-                ))}
-              </h2>
-              <p className="mission-chapter-body">{chapter.body}</p>
-              <div className="mission-stat">
-                <strong>{chapter.stat}</strong>
-                <span>{chapter.statLabel}</span>
+        {chapterData.map((chapter, index) => {
+          const intro = index === 0;
+          const manual = chapter.id === 'free_explore_unlock';
+          const Heading = intro ? 'h1' : 'h2';
+          return (
+            <section
+              key={chapter.id}
+              id={chapter.id}
+              data-phase={chapter.id}
+              hidden={index !== active}
+              className={intro ? 'mission-hero' : 'mission-chapter'}
+              style={visibility(chapter.id, progress)}
+            >
+              <div className="mission-head">
+                <p className="mission-kicker"><span className="signal-dot" />{chapter.eyebrow}</p>
+                <Heading className="mission-title" aria-label={chapter.title.join(' ')}>
+                  {chapter.title.map(line => <span key={line}>{line}</span>)}
+                </Heading>
               </div>
-            </article>
-            <div className="mission-measure" aria-hidden="true">
-              <span />
-              <small>{chapter.index} / 07</small>
-              <span />
-            </div>
+
+              <div className="mission-detail">
+                {manual ? (
+                  <>
+                    <div className="mission-control-legend">
+                      <span className="pointer-legend">Drag to orbit · Right-drag to pan · Scroll to zoom</span>
+                      <span className="touch-legend">Two fingers to orbit · Pinch to zoom · Swipe to scroll</span>
+                    </div>
+                    <a onClick={goToChapter} className="mission-exit-lab" href="#mission-footer">Exit lab ↓</a>
+                    {controls}
+                  </>
+                ) : (
+                  <>
+                    <p>{chapter.body}</p>
+                    {intro ? (
+                      <a onClick={goToChapter} href="#zoom_in" className="mission-scroll-cue">
+                        Explore the rover
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+                          <path d="M12 3v17m-7-7 7 7 7-7" />
+                        </svg>
+                      </a>
+                    ) : (
+                      <div className="mission-stat">
+                        <strong>{chapter.stat}</strong>
+                        <span>{chapter.statLabel}</span>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            </section>
+          );
+        })}
+
+        <nav className="mission-progress" aria-label="Rover tour">
+          <div className="mission-progress-meta">
+            <span>{name}</span>
+            <span>{phase.label}</span>
+            <span>0{active + 1} / 0{phases.length}</span>
           </div>
-        </section>
-      ))}
-
-      <section
-        id="free_explore_unlock"
-        data-phase="free_explore_unlock"
-        data-active={phase.name === 'free_explore_unlock' ? 'true' : undefined}
-        className="mission-chapter mission-chapter-free"
-        style={chapterStyle('free_explore_unlock', progress)}
-      >
-        <div className="mission-chapter-sticky">
-          <article className="mission-free-copy">
-            <p className="mission-chapter-eyebrow">{sectionMeta[7].eyebrow}</p>
-            <h2>
-              <span>THE ROVER</span>
-              <span>IS YOURS.</span>
-            </h2>
-            <p>{sectionMeta[7].body}</p>
-            <div className="mission-control-legend" aria-label="3D model controls">
-              <span><b>01</b> LEFT DRAG / ORBIT</span>
-              <span><b>02</b> RIGHT DRAG / PAN</span>
-              <span><b>03</b> WHEEL / ZOOM</span>
-              <span><b>04</b> SLIDER / EXPLODE</span>
-            </div>
-            <a className="mission-exit-lab" href="#mission-footer">EXIT LAB / CONTACT ↓</a>
-          </article>
-        </div>
-      </section>
-
-      <div className="mission-progress" aria-label={`Mission progress ${Math.round(progress * 100)} percent`}>
-        <div className="mission-progress-meta">
-          <span>{String(phaseIndex + 1).padStart(2, '0')}</span>
-          <span>{phase.label}</span>
-          <span>{Math.round(progress * 100).toString().padStart(2, '0')}%</span>
-        </div>
-        <div className="mission-progress-track"><i /></div>
+          <div className="mission-progress-track">
+            {phases.map(({ name: id, label }, index) => (
+              <a
+                key={id}
+                href={'#' + id}
+                onClick={goToChapter}
+                aria-label={label}
+                aria-current={active === index ? 'step' : undefined}
+                data-complete={index < active || undefined}
+                title={label}
+              />
+            ))}
+          </div>
+        </nav>
       </div>
     </div>
   );

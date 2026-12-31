@@ -77,9 +77,7 @@ export default function AchievementsHero() {
 
         <div className={styles.heroFooter}>
           <p>
-            Every qualification, field test, breakthrough, and award leaves a
-            trace. This is UMRT&apos;s living record of engineering under
-            pressure—and the distance still ahead.
+            From MAVEN’s first run in Utah to AURION’s podium finish, follow six rover models across five generations and the people who put them in the field.
           </p>
           <a href="#achievement-evidence" className={styles.scrollCue}>
             <span>RETRIEVE THE ARCHIVE</span>
@@ -96,7 +94,7 @@ export default function AchievementsHero() {
           <dl className={styles.archiveDetails}>
             <div>
               <dt>MISSION WINDOW</dt>
-              <dd>2020—NOW</dd>
+              <dd>2021—NOW</dd>
             </div>
             <div>
               <dt>RECORD CLASS</dt>

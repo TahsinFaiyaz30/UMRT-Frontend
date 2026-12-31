@@ -19,18 +19,7 @@ const HelixGallery3D = dynamic(
   () => import('@/components/achievements/HelixGallery3D'),
   {
     ssr: false,
-    loading: () => (
-      <div className={styles.archiveLoader} aria-label="Loading the 3D achievement archive">
-        <div className={styles.archiveLoaderStage}>
-          <div className={styles.loaderOrbit} aria-hidden="true"><i /><i /><i /></div>
-          <div className={styles.loaderCopy}>
-            <span>ARCHIVE / LINKING</span>
-            <strong>ACQUIRING ORBITAL RECORDS</strong>
-            <div><i /></div>
-          </div>
-        </div>
-      </div>
-    ),
+    loading: () => null,
   },
 );
 

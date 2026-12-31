@@ -3,8 +3,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { RefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
+import { soilSound } from '@/lib/motionSound';
 import * as THREE from 'three';
+import type { DustReceiver } from '../vehicle/dustFilm';
 import type { Quality } from '@/lib/performance';
+import { registerLandingSoil, type LandingSoilContact } from '@/lib/landingInteraction';
 
 const MAX_DUST = 1400;
 const MAX_COARSE_GRAINS = 96;
@@ -42,14 +45,11 @@ const MAX_BUFFERED_DUST_MASS_KG = VISUAL_DUST_PACKET_MASS_KG * MAX_PACKET_BIRTHS
 const FINE_MASS_EXTINCTION_M2_KG = 300;
 const SHORT_SUSPENSION_EXTINCTION_M2_KG = 70;
 
-// Transport is intentionally terrestrial. A dust point is a small packet of
-// many grains, while the instanced clasts are integrated as individual mineral
-// grains in Earth air. The almost-still background flow only prevents a
-// perfectly frozen plume; energetic motion comes from the contact itself and
-// decays after the cursor has passed.
-const EARTH_GRAVITY_M_S2 = 9.80665;
-const EARTH_AIR_DENSITY_KG_M3 = 1.204;
-const EARTH_AIR_DYNAMIC_VISCOSITY_PA_S = 1.81e-5;
+// Ballistic grains use Mars gravity and a thin, CO2-rich atmosphere.
+// Atmospheric density and viscosity are representative values for the site.
+const MARS_GRAVITY_M_S2 = 3.71;
+const MARS_AIR_DENSITY_KG_M3 = .016;
+const MARS_AIR_DYNAMIC_VISCOSITY_PA_S = 1.05e-5;
 const MINERAL_PARTICLE_DENSITY_KG_M3 = 2650;
 const AMBIENT_AIR_X_M_S = 0.075;
 const AMBIENT_AIR_Z_M_S = -0.028;
@@ -551,6 +551,7 @@ function projectDeformedSurfaceContact(
   localX: number,
   localY: number,
   out: DeformationContact,
+  minimumHeight=-Infinity,
 ): DeformationContact | undefined {
   const geometry = ground.geometry as THREE.BufferGeometry;
   const meta = geometry.userData.surfaceMeta as SurfaceMeta | undefined;
@@ -559,6 +560,10 @@ function projectDeformedSurfaceContact(
   const spacing = meta.size / meta.segments;
   const half = meta.size / 2;
   if (Math.max(Math.abs(localX), Math.abs(localY)) > half - spacing * 0.5) return undefined;
+  // Most moving dust is airborne. Only recover a triangle normal and
+  // transform a world contact for the small fraction that actually lands.
+  const height=sampleSurfaceHeight(meta,position,localX,localY,PROJECT_TRIANGLE_SCRATCH);
+  if(height<minimumHeight)return undefined;
   const x0 = clamp(localX - spacing, -half, half);
   const x1 = clamp(localX + spacing, -half, half);
   const y0 = clamp(localY - spacing, -half, half);
@@ -572,14 +577,8 @@ function projectDeformedSurfaceContact(
       - sampleSurfaceHeight(meta, position, localX, y0, PROJECT_TRIANGLE_SCRATCH)
   ) / Math.max(spacing, y1 - y0);
   out.localNormal.set(-slopeX, -slopeY, 1).normalize();
-  out.localPoint.set(
-    localX,
-    localY,
-    sampleSurfaceHeight(meta, position, localX, localY, PROJECT_TRIANGLE_SCRATCH),
-  );
-  ground.updateWorldMatrix(true, false);
-  out.point.copy(out.localPoint);
-  ground.localToWorld(out.point);
+  out.localPoint.set(localX,localY,height);
+  out.point.copy(out.localPoint).applyMatrix4(ground.matrixWorld);
   out.normal.copy(out.localNormal).transformDirection(ground.matrixWorld).normalize();
   return out;
 }
@@ -601,7 +600,7 @@ export function SoilInteraction({
   sunColor: string;
   sunStrength: number;
 }) {
-  const { camera, gl, raycaster, scene } = useThree();
+  const { camera, gl, raycaster, scene, invalidate } = useThree();
   const dustRef = useRef<THREE.Points>(null);
   const appliedSunRevisionRef = useRef(-1);
   const dustMaterialRef = useRef<THREE.ShaderMaterial>(null);
@@ -609,16 +608,13 @@ export function SoilInteraction({
   const albedoTextureRef = useRef<THREE.Texture | null>(null);
   const albedoSamplerRef = useRef<AlbedoSampler | null>(null);
   const albedoRetryAtRef = useRef(0);
-  const roverOccluderRef = useRef<THREE.Object3D | null>(null);
   const roverRigRef = useRef<THREE.Object3D | null>(null);
   const pointer = useRef(new THREE.Vector2(2, 2));
   const pointerInside = useRef(false);
   const pointerBlocked = useRef(false);
   const pointerButtons = useRef(0);
   const pointerSamples = useRef<PointerSample[]>([]);
-  const pointerSamplePool = useRef<PointerSample[]>(
-    Array.from({ length: MAX_QUEUED_POINTER_SAMPLES }, emptyPointerSample),
-  );
+  const pointerSamplePool = useMemo<{current:PointerSample[]}>(()=>({current:Array.from({ length: MAX_QUEUED_POINTER_SAMPLES }, emptyPointerSample)}),[]);
   const processedTimestamp = useRef(0);
   const lastPointStorage = useRef(new THREE.Vector3());
   const lastScreenPointStorage = useRef(new THREE.Vector2());
@@ -635,13 +631,15 @@ export function SoilInteraction({
   const activeDustCount = useRef(0);
   // A fixed-size sparse set avoids growing/shrinking a JavaScript array while
   // dust is continuously emitted and retired.
-  const activeDustIndices = useRef(new Int32Array(MAX_DUST));
+  const depositionTime = useRef(0);
+  const activeDustIndices = useMemo(()=>({current:new Int32Array(MAX_DUST)}),[]);
   const activeGrainCount = useRef(0);
   const surfaceActive = useRef(false);
   const surfaceDirty = useRef(false);
-  const lastNormalUpdate = useRef(0);
   const motionEnergy = useRef(0);
   const dustMassBudget = useRef(0);
+  const landingContact = useRef<LandingSoilContact | null>(null);
+  const landingFallbackColor = useMemo(() => new THREE.Color('#9d826e'), []);
   const positionRowUpdates = useRef<AttributeRowUpdates | null>(null);
   const normalRowUpdates = useRef<AttributeRowUpdates | null>(null);
   const previousCameraPosition = useRef(new THREE.Vector3());
@@ -654,8 +652,7 @@ export function SoilInteraction({
     uSunDirection: { value: new THREE.Vector3(1, 1, 0).normalize() },
     uSunStrength: { value: 1 },
   }), []);
-  const particles = useRef<DustParticle[]>(
-    Array.from({ length: MAX_DUST }, (_, index) => ({
+  const particles = useMemo<{current:DustParticle[]}>(()=>({current:Array.from({ length: MAX_DUST }, (_, index) => ({
       activeListIndex: -1,
       profile: 1,
       life: 0,
@@ -678,10 +675,8 @@ export function SoilInteraction({
       seed: index * 1.618,
       color: new THREE.Color(1, 1, 1),
       normal: new THREE.Vector3(0, 1, 0),
-    })),
-  );
-  const coarseGrains = useRef<CoarseGrain[]>(
-    Array.from({ length: MAX_COARSE_GRAINS }, () => ({
+    }))}),[]);
+  const coarseGrains = useMemo<{current:CoarseGrain[]}>(()=>({current:Array.from({ length: MAX_COARSE_GRAINS }, () => ({
       life: 0,
       maxLife: 1,
       position: new THREE.Vector3(0, -999, 0),
@@ -690,11 +685,10 @@ export function SoilInteraction({
       angularVelocity: new THREE.Vector3(),
       scale: new THREE.Vector3(0.01, 0.01, 0.01),
       radius: 0.01,
-      gravity: EARTH_GRAVITY_M_S2,
+      gravity: MARS_GRAVITY_M_S2,
       bounces: 0,
       color: new THREE.Color(0.2, 0.08, 0.035),
-    })),
-  );
+    }))}),[]);
   const grainTransform = useMemo(() => new THREE.Object3D(), []);
   const grainSpin = useMemo(() => new THREE.Quaternion(), []);
   const grainEuler = useMemo(() => new THREE.Euler(), []);
@@ -833,15 +827,17 @@ export function SoilInteraction({
     dustGeometry.dispose();
     pointerSamples.current.length = 0;
     activeDustCount.current = 0;
-    particles.current.length = 0;
-    coarseGrains.current.length = 0;
+    // Effect replay reuses these fixed pools. Dropping their elements leaves
+    // the replayed soil component with no slots; unmount GC owns the arrays.
+    for (const particle of particles.current) { particle.life = 0; particle.activeListIndex = -1; }
+    for (const grain of coarseGrains.current) grain.life = 0;
+    activeGrainCount.current = 0;
     albedoTextureRef.current = null;
     albedoSamplerRef.current = null;
-    roverOccluderRef.current = null;
     roverRigRef.current = null;
     positionRowUpdates.current = null;
     normalRowUpdates.current = null;
-  }, [dustGeometry]);
+  }, [dustGeometry,coarseGrains,particles]);
 
   useLayoutEffect(() => {
     const mesh = coarseGrainsRef.current;
@@ -878,11 +874,13 @@ export function SoilInteraction({
     window.addEventListener('resize', updateCanvasBounds, { passive: true });
 
     const updatePointer = (event: PointerEvent) => {
-      if (finePointer && !finePointer.matches) return;
+      // A touchscreen laptop may still be using a physical mouse.
+      if (finePointer && !finePointer.matches && event.pointerType !== 'mouse') return;
+      if(document.pointerLockElement||event.pointerType==='touch')return;
       const bounds = canvasBounds;
-      const blocked = event.target instanceof Element
+      const blocked = (!!event.buttons && !event.altKey && event.target instanceof Element && event.target.hasAttribute("data-look")) || event.target instanceof Element
         && Boolean(event.target.closest(
-          'a, button, input, [role="button"], .mission-loader, .teardown-console, [aria-label="Solar calibration"], [data-page-footer]',
+          'a, button, input, [role="button"], .route-flight, [data-instrument], .teardown-console, [aria-label="Solar calibration"], [data-page-footer]',
         ));
       const coalesced = typeof event.getCoalescedEvents === 'function'
         ? event.getCoalescedEvents()
@@ -1028,7 +1026,7 @@ export function SoilInteraction({
       document.documentElement.removeEventListener('pointerleave', leave);
       document.querySelector('.mission-experience')?.removeAttribute('data-cursor-surface');
     };
-  }, [gl]);
+  }, [gl,pointerSamplePool]);
 
   useEffect(() => {
     const resize = () => {
@@ -1323,32 +1321,10 @@ export function SoilInteraction({
   const visibleSurfaceHit = (ground: THREE.Mesh) => {
     const surfaceHit = intersectSurface(ground);
     if (!surfaceHit) return undefined;
-    if (!roverOccluderRef.current?.parent) {
-      roverOccluderRef.current = scene.getObjectByName('rover-soil-occluder') ?? null;
-    }
     if (!roverRigRef.current?.parent) {
       roverRigRef.current = scene.getObjectByName('rover-model-rig') ?? null;
     }
-    const roverOccluder = roverOccluderRef.current;
-    if (!roverOccluder) return surfaceHit;
-    const broadHit = raycaster.intersectObject(roverOccluder, false)[0];
-    if (!broadHit || broadHit.distance >= surfaceHit.distance) return surfaceHit;
-
-    // The invisible box is only a cheap broad-phase. The old implementation
-    // treated the whole box as solid and rejected valid ground between every
-    // wheel. Inside that region, resolve against the real rendered meshes so
-    // metal blocks the trace while visible gaps remain live soil.
-    const roverRig = roverRigRef.current;
-    if (!roverRig) return surfaceHit;
-    const roverHit = raycaster.intersectObject(roverRig, true).find((intersection) => {
-      if (intersection.object === roverOccluder
-        || intersection.object.name === 'rover-soil-occluder'
-        || !intersection.object.visible) return false;
-      const material = (intersection.object as THREE.Mesh).material;
-      const materials = Array.isArray(material) ? material : material ? [material] : [];
-      return materials.length === 0 || materials.some((entry) => entry.visible && entry.opacity > 0.02);
-    });
-    return roverHit && roverHit.distance < surfaceHit.distance ? undefined : surfaceHit;
+    return roverRigRef.current?.userData.occludes?.(raycaster.ray,surfaceHit.distance) ? undefined : surfaceHit;
   };
 
   const deformSurface = (
@@ -1477,6 +1453,9 @@ export function SoilInteraction({
     }
     if (displaced) {
       surfaceDirty.current = true;
+      ground.userData.wheelStones?.settleGravel(
+        ground,worldPoint.x,worldPoint.z,contactRadius+surfaceSpacing*1.42,
+      );
     }
     return displaced
       ? projectDeformedSurfaceContact(
@@ -1508,6 +1487,12 @@ export function SoilInteraction({
     // resulting low-tau packet is the faint veil expected from a slow stroke.
     if (packetMassKg <= 0 || count <= 0) return 0;
     emissionTangent.copy(direction).addScaledVector(normal, -direction.dot(normal)).normalize();
+    // A stationary footprint has no stroke direction, but its dust still
+    // needs a surface tangent for lateral spread around the contact.
+    if (emissionTangent.lengthSq() < 0.000001) {
+      emissionTangent.set(Math.abs(normal.x) < 0.9 ? 1 : 0, Math.abs(normal.x) < 0.9 ? 0 : 1, 0);
+      emissionTangent.addScaledVector(normal, -emissionTangent.dot(normal)).normalize();
+    }
     emissionSide.crossVectors(normal, emissionTangent).normalize();
     const lateralLaunch = THREE.MathUtils.lerp(0.01, 0.62, Math.pow(plume, 1.12))
       * (0.78 + sustainedEnergy * 0.28);
@@ -1515,13 +1500,12 @@ export function SoilInteraction({
       * (0.74 + sustainedEnergy * 0.34);
     const forwardLaunch = THREE.MathUtils.lerp(0.016, 0.68, Math.pow(plume, 1.08));
 
-    // A rare 0.1–0.5 mm saltating tail is integrated as individual grains.
-    // Larger millimetre clasts predominantly creep and should not masquerade
-    // as airborne dust.
-    const grainResponse = THREE.MathUtils.smoothstep(speedResponse, 0.66, 0.97);
+    // The coarse tail is simulated separately from airborne dust. Hard contact
+    // can flick a few millimetre-scale clasts out of a tire rut.
+    const grainResponse = THREE.MathUtils.smoothstep(speedResponse, 0.31, 0.9);
     const relativePacketMass = packetMassKg / VISUAL_DUST_PACKET_MASS_KG;
     const expectedGrains = count * relativePacketMass
-      * grainResponse * (0.009 + sustainedEnergy * 0.022);
+      * grainResponse * (.12 + sustainedEnergy * .22);
     const grainLaunches = Math.min(
       2,
       Math.floor(expectedGrains) + (Math.random() < expectedGrains % 1 ? 1 : 0),
@@ -1541,16 +1525,15 @@ export function SoilInteraction({
       grain.maxLife = THREE.MathUtils.lerp(0.28, 1.05, grainResponse)
         * (0.82 + Math.random() * 0.3);
       grain.life = grain.maxLife;
-      grain.gravity = EARTH_GRAVITY_M_S2;
+      grain.gravity = MARS_GRAVITY_M_S2;
       grain.bounces = 0;
-      const grainScale = THREE.MathUtils.lerp(0.00005, 0.00025, plume)
-        * (0.78 + Math.random() * 0.3);
+      const grainScale=THREE.MathUtils.lerp(.00023,.0037,plume)*(.56+Math.random()*.67);
       grain.scale.set(
-        clamp(grainScale * (0.62 + Math.random() * 0.56), 0.00004, 0.00028),
-        clamp(grainScale * (0.5 + Math.random() * 0.44), 0.00004, 0.00028),
-        clamp(grainScale * (0.68 + Math.random() * 0.62), 0.00004, 0.00028),
+        grainScale*(.71+Math.random()*.65),
+        grainScale*(.53+Math.random()*.4),
+        grainScale*(.65+Math.random()*.61),
       );
-      grain.radius = Math.min(0.00028, Math.max(grain.scale.x, grain.scale.y, grain.scale.z));
+      grain.radius=Math.max(grain.scale.x,grain.scale.y,grain.scale.z);
       grain.color.copy(soilColor).multiplyScalar(0.75 + Math.random() * 0.25);
       grain.position.copy(origin)
         .addScaledVector(emissionTangent, (Math.random() - 0.5) * 0.055)
@@ -1700,6 +1683,39 @@ export function SoilInteraction({
     return spawnedCount;
   };
 
+  // Landing inputs enter the same deformation, finite fines reservoir, sampled
+  // soil colour and fixed particle pools as a pointer stroke. No effect-owned
+  // terrain, extra renderer or particle system is allocated for the lander.
+  landingContact.current = (point, direction, radius, pressure, releaseFraction, energy, packetLimit) => {
+    const ground = groundRef.current;
+    if (!ground) return false;
+    const contact = deformSurface(ground, point, direction, radius, pressure, deformationContactScratch, releaseFraction);
+    if (!contact) return false;
+    const mass = contact.releasedFineMass;
+    const count = Math.min(packetLimit, MAX_DUST - activeDustCount.current,
+      Math.ceil(mass / VISUAL_DUST_PACKET_MASS_KG));
+    const packetMass = count > 0 ? Math.min(VISUAL_DUST_PACKET_MASS_KG, mass / count) : 0;
+    const emitted = count > 0 ? emitDust(contact.point, direction, contact.normal,
+      sampleSoilColorAtPoint(ground, contact.point, landingFallbackColor), energy, energy, packetMass, count) : 0;
+    // Pool pressure must not stockpile mass for a later, unrelated contact.
+    // Fines that cannot be represented stay in this exact surface reservoir.
+    const meta = ground.geometry.userData.surfaceMeta as SurfaceMeta;
+    returnFineMassToSurface(meta, contact.localPoint.x, contact.localPoint.y,
+      Math.max(0, mass - emitted * packetMass), soilTriangleScratch);
+    if(scene.userData.arrivalActive){
+      ground.userData.eraseTread?.(point,radius);
+      gl.shadowMap.needsUpdate=true;
+      invalidate();
+    }
+    return true;
+  };
+
+  useLayoutEffect(() => {
+    const ground = groundRef.current;
+    if (!ground) return;
+    return registerLandingSoil(ground, (...args) => landingContact.current?.(...args) ?? false);
+  }, [groundRef, quality]);
+
   const disturbPath = (
     ground: THREE.Mesh,
     from: THREE.Vector3,
@@ -1763,6 +1779,7 @@ export function SoilInteraction({
         fineReleaseFraction,
       );
       if (contact) {
+        ground.userData.eraseTread?.(pathPointScratch,radius);
         disturbedVolume += contact.disturbedVolume;
         deformationWork += contact.deformationWork;
         accumulatedPenetration += contact.maximumPenetration;
@@ -1809,6 +1826,11 @@ export function SoilInteraction({
       motionEnergy.current,
       massFluxResponse * (0.35 + workResponse * 0.25),
     );
+    // Only a path that displaced soil can excite the granular layer.
+    if (deformedFraction > 0) {
+      const energy = Math.sqrt(deformedFraction) * (workResponse * 0.64 + massFluxResponse * 0.48);
+      soilSound(energy, speedResponse, pointerScreenScratch.x / window.innerWidth * 1.4 - 0.7);
+    }
     dustMassBudget.current = Math.min(
       MAX_BUFFERED_DUST_MASS_KG,
       dustMassBudget.current + releasedFineMass,
@@ -1944,6 +1966,12 @@ export function SoilInteraction({
 
     const ground = groundRef.current;
     const queuedSamples = pointerSamples.current;
+    if(document.pointerLockElement){
+      pointerInside.current=false;
+      queuedSamples.length=0;
+      lastPoint.current=null;
+      lastNdcPoint.current=null;
+    }
     // The deformation path is interpolated between these expensive ray/height
     // anchors. The connector stamps between anchors, so the displayed path
     // stays continuous without raymarching every high-polling mouse packet.
@@ -2091,7 +2119,7 @@ export function SoilInteraction({
             // contact. They never connect an old point across the gap or
             // manufacture a high velocity from a clamped elapsed time.
             pathDirectionScratch.set(0, 0, 0);
-            deformSurface(
+            const brushed=deformSurface(
               ground,
               hit.point,
               pathDirectionScratch,
@@ -2099,6 +2127,7 @@ export function SoilInteraction({
               0.0075,
               deformationContactScratch,
             );
+            if(brushed)ground.userData.eraseTread?.(hit.point,.15);
           }
           if (!velocityAnchorPoint.current) {
             velocityAnchorPoint.current = velocityAnchorPointStorage.current.copy(pointerScreenScratch);
@@ -2140,7 +2169,6 @@ export function SoilInteraction({
       surfaceDirty.current
       && ground
       && pendingNormalRows
-      && state.clock.elapsedTime - lastNormalUpdate.current > 0.055
     ) {
       const geometry = ground.geometry as THREE.BufferGeometry;
       const meta = geometry.userData.surfaceMeta as SurfaceMeta | undefined;
@@ -2176,7 +2204,6 @@ export function SoilInteraction({
       }
       resetAttributeRowUpdates(pendingNormalRows);
       surfaceDirty.current = false;
-      lastNormalUpdate.current = state.clock.elapsedTime;
     }
 
     const dustArray = dustInterleavedBuffer.array as Float32Array;
@@ -2185,11 +2212,28 @@ export function SoilInteraction({
     const liveDustUniforms = dustMaterialRef.current?.uniforms;
     if (liveDustUniforms?.uTime) liveDustUniforms.uTime.value = state.clock.elapsedTime;
 
+    if(ground&&(activeDustCount.current||activeGrainCount.current)){
+      ground.updateWorldMatrix(true,false);
+      inverseGroundMatrix.copy(ground.matrixWorld).invert();
+    }
+    // Sample the same live plume that is drawn, including mouse strokes
+    // and wheel contacts. Never create a second, synthetic stream of dust.
+    const film = !scene.userData.arrivalActive
+      ? ground?.userData.roverDust as DustReceiver | undefined
+      : undefined;
+    depositionTime.current = film && activeDustCount.current ? depositionTime.current + frameStep : 0;
+    const elapsed = depositionTime.current >= 1 / 30 ? depositionTime.current : 0;
+    if (elapsed && film) {
+      film.prepare(elapsed);
+      depositionTime.current = 0;
+    }
     if (activeDustCount.current > 0) {
+      let first=MAX_DUST,last=-1;
       let dustChanged = false;
       const activeIndices = activeDustIndices.current;
       for (let activeIndex = activeDustCount.current - 1; activeIndex >= 0; activeIndex -= 1) {
         const index = activeIndices[activeIndex];
+        first=Math.min(first,index);last=Math.max(last,index);
         const attributeOffset = index * DUST_FLOATS_PER_PARTICLE;
         const particle = particles.current[index];
         particle.life -= frameStep;
@@ -2224,8 +2268,8 @@ export function SoilInteraction({
           particle.position.x * curlScale + curlPhase * 0.43 - curlTime * 0.82,
         );
         const suspendedFine = particle.profile > 0.5;
-        // Earth-air micron dust reaches its terminal slip within much less than
-        // one render frame. Couple each packet toward a nearly still ambient
+        // Micron dust is represented as packets with an effective settling speed.
+        // Couple each packet toward a nearly still ambient
         // flow plus the cursor-generated puff, whose momentum and coherent
         // turbulence decay after contact instead of becoming permanent wind.
         const puffResponse = Math.exp(-particle.flowDecay * ageSeconds);
@@ -2254,12 +2298,13 @@ export function SoilInteraction({
         let deposited = false;
         if (ground && (!suspendedFine || (descending && depositionPhase))) {
           dustLocalPoint.copy(particle.position);
-          ground.worldToLocal(dustLocalPoint);
+          dustLocalPoint.applyMatrix4(inverseGroundMatrix);
           const contact = projectDeformedSurfaceContact(
             ground,
             dustLocalPoint.x,
             dustLocalPoint.y,
             dustContactScratch,
+            dustLocalPoint.z-.0015,
           );
           if (contact && dustLocalPoint.z <= contact.localPoint.z + 0.0015) {
             const surfaceMeta = (
@@ -2296,6 +2341,14 @@ export function SoilInteraction({
         const particleSize = minorRadius * 2;
         const currentStretch = majorRadius / Math.max(0.000001, minorRadius);
         const projectedArea = Math.PI * minorRadius * majorRadius;
+        if (film && elapsed && !deposited && particle.massKg > 0) {
+          const captured = film.deposit(
+            particle.position, particle.velocity, particle.massKg,
+            Math.min(0.17, Math.sqrt(projectedArea / Math.PI) + 0.022), elapsed,
+          );
+          particle.opticalDepth *= 1 - captured / particle.massKg;
+          particle.massKg -= captured;
+        }
         const centreOpticalDepth = particle.opticalDepth
           * particle.initialProjectedArea / Math.max(0.000001, projectedArea);
         const outsideSimulation = Math.abs(particle.position.x) > 60
@@ -2341,10 +2394,13 @@ export function SoilInteraction({
         dustChanged = true;
       }
       if (dustChanged) {
+        dustInterleavedBuffer.clearUpdateRanges();
+        dustInterleavedBuffer.addUpdateRange(first*DUST_FLOATS_PER_PARTICLE,(last-first+1)*DUST_FLOATS_PER_PARTICLE);
         dustInterleavedBuffer.needsUpdate = true;
       }
     }
 
+    if (elapsed) film?.flush();
     const coarseMesh = coarseGrainsRef.current;
     if (coarseMesh && activeGrainCount.current > 0) {
       let colorChanged = false;
@@ -2354,7 +2410,7 @@ export function SoilInteraction({
         const grain = grains[index];
         if (grain.life <= 0) continue;
         grain.life -= frameStep;
-        // Nonlinear Earth-air drag for an irregular mineral grain. Exponential
+        // Nonlinear drag for an irregular mineral grain. Exponential
         // coupling over the frame is the stable integral of the instantaneous
         // drag rate and avoids explicit-Euler velocity reversals at low Re.
         grainRelativeAir.set(
@@ -2367,14 +2423,14 @@ export function SoilInteraction({
           const diameter = Math.max(0.00008, grain.radius * 2);
           const reynoldsNumber = Math.max(
             0.000001,
-            EARTH_AIR_DENSITY_KG_M3 * diameter * relativeSpeed
-              / EARTH_AIR_DYNAMIC_VISCOSITY_PA_S,
+            MARS_AIR_DENSITY_KG_M3 * diameter * relativeSpeed
+              / MARS_AIR_DYNAMIC_VISCOSITY_PA_S,
           );
           const dragCoefficient = Math.pow(
             Math.pow(32 / reynoldsNumber, 2 / 3) + 1,
             1.5,
           );
-          const dragRate = 3 * EARTH_AIR_DENSITY_KG_M3 * dragCoefficient
+          const dragRate = 3 * MARS_AIR_DENSITY_KG_M3 * dragCoefficient
             / (4 * MINERAL_PARTICLE_DENSITY_KG_M3 * diameter);
           const dragCoupling = 1 - Math.exp(-dragRate * relativeSpeed * frameStep);
           grain.velocity.addScaledVector(grainRelativeAir, -dragCoupling);
@@ -2390,12 +2446,13 @@ export function SoilInteraction({
 
         if (ground && grain.life > 0) {
           grainLocalPoint.copy(grain.position);
-          ground.worldToLocal(grainLocalPoint);
+          grainLocalPoint.applyMatrix4(inverseGroundMatrix);
           const contact = projectDeformedSurfaceContact(
             ground,
             grainLocalPoint.x,
             grainLocalPoint.y,
             grainContactScratch,
+            grainLocalPoint.z-grain.radius*.55,
           );
           if (contact && grainLocalPoint.z <= contact.localPoint.z + grain.radius * 0.55) {
             const incomingVelocity = grain.velocity.dot(contact.normal);

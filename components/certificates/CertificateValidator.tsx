@@ -1,19 +1,26 @@
 'use client';
+import { audible } from '@/lib/sound';
+import { useRouteReady } from '@/components/navigation/RouteFlightContext';
 
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type FormEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
+import { isRemoteContentApi, useContentRecords } from '@/lib/content';
 import {
-  certificateRegistry,
+  buildCertificateIndexes,
   lookupCertificates,
   type CertificateLookupResult,
   type CertificateRecord,
 } from '@/lib/certificateRegistry';
 import styles from './CertificateValidator.module.css';
+
+/** Issuing org identity — page furniture, not per-certificate content. */
+const ISSUER = { name: 'UIU Mars Rover Team', location: 'Dhaka, Bangladesh' };
 
 const dateFormatter = new Intl.DateTimeFormat('en-GB', {
   day: '2-digit',
@@ -33,6 +40,7 @@ function getResultAnnouncement(result: CertificateLookupResult | null) {
     return `Certificate not found for ${result.query}. Check the value and try again.`;
   }
 
+  if (!isRemoteContentApi) return 'Match found in the local certificate archive. Contact UMRT to confirm authenticity.';
   const validRecords = result.records.filter((record) => record.status === 'valid').length;
   if (validRecords === result.records.length) {
     return result.records.length === 1
@@ -55,7 +63,7 @@ function ResultCard({ record, index }: { record: CertificateRecord; index: numbe
           <i />
         </div>
         <div>
-          <p>{valid ? 'Authenticated record' : 'Registry record located'}</p>
+          <p>{!isRemoteContentApi ? 'Local record' : valid ? 'Authenticated record' : 'Registry record located'}</p>
           <h3>{record.title}</h3>
         </div>
         <span className={styles.resultIndex}>{String(index + 1).padStart(2, '0')}</span>
@@ -86,7 +94,7 @@ function ResultCard({ record, index }: { record: CertificateRecord; index: numbe
         </div>
         <div>
           <dt>Issued by</dt>
-          <dd>{certificateRegistry.issuer.name}</dd>
+          <dd>{ISSUER.name}</dd>
         </div>
         <div>
           <dt>Registry status</dt>
@@ -98,8 +106,8 @@ function ResultCard({ record, index }: { record: CertificateRecord; index: numbe
       </dl>
 
       <footer className={styles.credentialFooter}>
-        <span>UMRT / Official certificate registry</span>
-        <span>{certificateRegistry.issuer.location}</span>
+        <span>UMRT / {isRemoteContentApi ? 'Certificate registry' : 'Local archive'}</span>
+        <span>{ISSUER.location}</span>
       </footer>
     </article>
   );
@@ -161,9 +169,9 @@ function RegistryResponse({ result }: { result: CertificateLookupResult | null }
     <div className={styles.foundState}>
       <header className={styles.foundHeader}>
         <div>
-          <p>{allValid ? 'Registry response / verified' : 'Registry response / review required'}</p>
+          <p>{!isRemoteContentApi ? 'Local archive / match found' : allValid ? 'Registry response / verified' : 'Registry response / review required'}</p>
           <h2 id="certificate-result-heading">
-            {allValid
+            {!isRemoteContentApi ? 'Local record found.' : allValid
               ? resultCount === 1
                 ? 'Certificate verified.'
                 : `${resultCount} certificates verified.`
@@ -192,6 +200,9 @@ export function CertificateValidator() {
   const pointerPosition = useRef({ x: 0, y: 0 });
   const [query, setQuery] = useState('');
   const [result, setResult] = useState<CertificateLookupResult | null>(null);
+  const { records, status: fetchStatus } = useContentRecords('certificates');
+  useRouteReady('registry', fetchStatus !== 'loading');
+  const indexes = useMemo(() => buildCertificateIndexes(records), [records]);
 
   useEffect(() => {
     if (!result) return undefined;
@@ -218,7 +229,10 @@ export function CertificateValidator() {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setResult(lookupCertificates(query));
+    const match = lookupCertificates(indexes, query);
+    const found = match.kind !== 'empty' && match.kind !== 'not-found';
+    audible()?.play('lookup', found ? 'switch' : 'stopA', 0.13, 0, found ? 1 : 0.92, found ? 7100 : 3400);
+    setResult(match);
   };
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -248,10 +262,12 @@ export function CertificateValidator() {
     pageRef.current?.style.setProperty('--pointer-y', '0');
   };
 
-  const updatedAt = formatDate(certificateRegistry.updatedAt);
-  const activeRecords = certificateRegistry.certificates.filter(
-    (certificate) => certificate.status === 'valid',
-  ).length;
+  const activeRecords = records.filter((record) => record.status === 'valid').length;
+  const latestIssued = records.reduce<string | null>(
+    (latest, record) => (!latest || record.issuedOn > latest ? record.issuedOn : latest),
+    null,
+  );
+  const registrySyncing = fetchStatus === 'loading';
   const responseState = !result
     ? 'idle'
     : result.kind !== 'found'
@@ -283,7 +299,7 @@ export function CertificateValidator() {
             <div>
               <p className={styles.kicker}>
                 <i aria-hidden="true" />
-                UMRT / Certificate registry / Online
+                UMRT / Certificate registry / {isRemoteContentApi ? 'Online' : 'Local archive'}
               </p>
               <h1 id="certificate-verification-title">
                 Verify<br />
@@ -292,12 +308,12 @@ export function CertificateValidator() {
             </div>
             <div className={styles.introCopy}>
               <p>
-                Confirm an official UIU Mars Rover Team credential in seconds. Search the
-                registry with one certificate ID or the recipient&apos;s full name.
+                Search by certificate ID or full name.{' '}
+                {!isRemoteContentApi && <>This preview checks a local archive. Contact <a href="mailto:marsrover@uiu.ac.bd">marsrover@uiu.ac.bd</a> for official confirmation.</>}
               </p>
               <div className={styles.protocol}>
                 <span>Validation protocol</span>
-                <b><i aria-hidden="true" /> Registry link stable</b>
+                <b><i aria-hidden="true" /> {registrySyncing ? 'Loading…' : isRemoteContentApi ? 'Remote registry' : 'Local lookup'}</b>
               </div>
             </div>
           </header>
@@ -323,7 +339,7 @@ export function CertificateValidator() {
                       setQuery(event.target.value);
                       if (result) setResult(null);
                     }}
-                    placeholder="UMRT-CERT-2025-001 or Arafat Rahman"
+                    placeholder="ID or full name"
                     aria-describedby="certificate-query-hint"
                     aria-invalid={responseState === 'error'}
                     autoComplete="off"
@@ -332,10 +348,12 @@ export function CertificateValidator() {
                   />
                 </div>
                 <p id="certificate-query-hint" className={styles.hint}>
-                  Search is case-insensitive. Use the complete ID or the recipient&apos;s full name.
+                  {registrySyncing
+                    ? 'Syncing with the certificate registry…'
+                    : "Search is case-insensitive. Use the complete ID or the recipient's full name."}
                 </p>
-                <button type="submit">
-                  Run verification
+                <button type="submit" disabled={registrySyncing}>
+                  {registrySyncing ? 'Syncing…' : 'Run verification'}
                   <span aria-hidden="true">→</span>
                 </button>
               </form>
@@ -343,15 +361,15 @@ export function CertificateValidator() {
               <dl className={styles.registryReadout} aria-label="Certificate registry status">
                 <div>
                   <dt>Registry source</dt>
-                  <dd>Static JSON mirror</dd>
+                  <dd>{isRemoteContentApi ? 'Live registry' : 'Local archive'}</dd>
                 </div>
                 <div>
                   <dt>Active records</dt>
-                  <dd>{String(activeRecords).padStart(2, '0')}</dd>
+                  <dd>{registrySyncing ? '—' : String(activeRecords).padStart(2, '0')}</dd>
                 </div>
                 <div>
-                  <dt>Snapshot</dt>
-                  <dd>{updatedAt}</dd>
+                  <dt>Latest credential</dt>
+                  <dd>{latestIssued ? formatDate(latestIssued) : '—'}</dd>
                 </div>
               </dl>
             </div>

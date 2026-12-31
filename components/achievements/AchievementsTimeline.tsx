@@ -1,5 +1,7 @@
 'use client';
 
+import archive from '@/data/content/achievements.json';
+
 import { useEffect, useRef, useState, useCallback } from 'react';
 
 /* ------------------------------------------------------------------ */
@@ -15,64 +17,11 @@ interface Achievement {
   category: Category;
 }
 
-const achievements: Achievement[] = [
-  {
-    year: '2020',
-    title: 'Team Founded',
-    description:
-      'UMRT was established with a vision to design and build Mars rover prototypes, uniting students from engineering, science, and design disciplines.',
-    category: 'Foundation',
-  },
-  {
-    year: '2021',
-    title: 'First Rover Prototype',
-    description:
-      'Successfully built and tested our first functional rover prototype, featuring a custom six-wheel rocker-bogie suspension system.',
-    category: 'Innovation',
-  },
-  {
-    year: '2022',
-    title: 'URC Qualification',
-    description:
-      'Qualified for the University Rover Challenge for the first time, a testament to two years of relentless engineering effort.',
-    category: 'Competition',
-  },
-  {
-    year: '2022',
-    title: 'Best Rookie Team Award',
-    description:
-      'Recognized as the most promising newcomer at URC 2022, standing out among 100+ international teams for our innovative design approach.',
-    category: 'Award',
-  },
-  {
-    year: '2023',
-    title: 'International Competition',
-    description:
-      'Competed in the European Rover Challenge in Poland, placing in the top 15 against the world\'s best university rover teams.',
-    category: 'Competition',
-  },
-  {
-    year: '2024',
-    title: 'Technical Innovation Award',
-    description:
-      'Won the technical innovation category for our autonomous navigation system, featuring real-time SLAM and obstacle avoidance.',
-    category: 'Innovation',
-  },
-  {
-    year: '2024',
-    title: 'URC Top 10 Finish',
-    description:
-      'Achieved a top 10 placement at URC 2024 in the Mars Desert Research Station, our best result to date.',
-    category: 'Competition',
-  },
-  {
-    year: '2025',
-    title: 'Community Outreach Award',
-    description:
-      'Recognized for STEM education initiatives reaching 1,000+ students through workshops, demos, and mentorship programmes.',
-    category: 'Outreach',
-  },
-];
+const achievements: Achievement[] = archive.records.map(({year,title,description,category}): Achievement => ({
+  year, title, description,
+  category: category === 'Origin' ? 'Foundation' : category === 'Engineering' ? 'Innovation'
+    : category === 'Outreach' || category === 'Award' ? category : 'Competition',
+})).reverse();
 
 /* ------------------------------------------------------------------ */
 /*  Category styling                                                   */

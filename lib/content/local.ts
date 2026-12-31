@@ -1,8 +1,15 @@
 import achievementsData from '@/data/content/achievements.json';
+import certificatesData from '@/data/content/certificates.json';
 import crewData from '@/data/content/crew.json';
+import divisionsData from '@/data/content/divisions.json';
 import eventsData from '@/data/content/events.json';
+import learningData from '@/data/content/learning.json';
 import partnersData from '@/data/content/partners.json';
+import projectsData from '@/data/content/projects.json';
 import sectionsData from '@/data/content/sections.json';
+import sponsorsData from '@/data/content/sponsors.json';
+import submissionsData from '@/data/content/submissions.json';
+import teamTiersData from '@/data/content/team-tiers.json';
 
 import { listMediaAssets } from './media';
 import type {
@@ -15,11 +22,6 @@ import type {
 /**
  * Static adapter: serves the committed JSON under `data/content/` through the
  * exact envelope a real server would return, including cursor pagination.
- *
- * This is what runs until `NEXT_PUBLIC_UMRT_CONTENT_API` is configured. Every
- * consumer therefore exercises the paginated code path from day one — the
- * infinite archive on /achievements is not special-cased for local data, so
- * switching to a live backend changes nothing in the components.
  */
 
 type Dataset = {
@@ -33,6 +35,13 @@ const datasets: Record<Exclude<ResourceName, 'media'>, Dataset> = {
   crew: crewData as Dataset,
   partners: partnersData as Dataset,
   sections: sectionsData as Dataset,
+  divisions: divisionsData as Dataset,
+  teamTiers: teamTiersData as Dataset,
+  certificates: certificatesData as Dataset,
+  projects: projectsData as Dataset,
+  learning: learningData as Dataset,
+  submissions: submissionsData as Dataset,
+  sponsors: sponsorsData as Dataset,
 };
 
 const DEFAULT_LIMIT = 12;
@@ -69,8 +78,6 @@ function matchesFilters(record: unknown, query: CollectionQuery) {
     if (TRANSPORT_KEYS.has(key) || value === undefined || value === null) continue;
 
     const field = source[FILTER_ALIASES[key] ?? key];
-    // Array fields (tags, media) match if they contain the value; scalars
-    // compare stringified so `?year=2026` works against a string year.
     if (Array.isArray(field)) {
       if (!field.some((entry) => String(entry) === String(value))) return false;
     } else if (String(field) !== String(value)) {

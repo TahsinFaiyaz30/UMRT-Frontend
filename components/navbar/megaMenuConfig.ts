@@ -1,144 +1,82 @@
-/**
- * Mega-menu configuration for <PremiumNavbar />.
- *
- * Each entry corresponds to a center-zone nav link. Hovering the link
- * opens a wide multi-column panel with a featured spotlight, quick links
- * and a short blurb. Content is data-driven so the navbar can be
- * edited without touching component logic.
- */
+import type { NavIconName } from './NavbarIcons';
 
-export type MegaMenuLink = {
-  /** Display label. */
+type Entry = [label: string, href: string, icon: NavIconName, description: string];
+type Category = {
   label: string;
-  /** Short description rendered under the label. */
-  description?: string;
-  /** Anchor or route to navigate to. */
-  href: string;
-  /** Optional small badge (e.g. "New", "Beta"). */
-  badge?: string;
+  feature: [title: string, href: string, image: string];
+  columns: [string, Entry[]][];
 };
 
-export type MegaMenuGroup = {
-  /** Column heading. */
-  heading: string;
-  /** Links rendered in this column. */
-  links: MegaMenuLink[];
-};
-
-export type MegaMenuSpotlight = {
-  /** Tiny eyebrow label. */
-  eyebrow: string;
-  /** Big headline. */
-  title: string;
-  /** Supporting paragraph. */
-  body: string;
-  /** CTA link rendered at the bottom of the spotlight. */
-  ctaLabel: string;
-  ctaHref: string;
-};
-
-export type MegaMenuConfig = {
-  /** Key used by React for the open menu state. */
-  id: string;
-  /** Text shown on the trigger link. */
-  triggerLabel: string;
-  /** Optional icon name from <Icon /> in the navbar component. */
-  triggerIcon?: 'compass' | 'cube' | 'terminal' | 'spark';
-  /** Groups of links rendered left-to-right. */
-  groups: MegaMenuGroup[];
-  /** Right-hand spotlight card. */
-  spotlight: MegaMenuSpotlight;
-};
-
-export const megaMenus: MegaMenuConfig[] = [
+export const menus: Category[] = [
   {
-    id: 'products',
-    triggerLabel: 'Products',
-    triggerIcon: 'cube',
-    groups: [
-      {
-        heading: 'Platform',
-        links: [
-          { label: 'Mars Rover Suite', description: 'Mission control for ground robotics.', href: '#products' },
-          { label: 'Terrain Mapper', description: '3D reconstruction from stereo + LIDAR.', href: '#products' },
-          { label: 'Sample Handler', description: 'Automated coring and caching.', href: '#products' },
+    label: 'Rovers',
+    feature: ['Meet the fleet', '/projects', 'urc26-rover-field'],
+    columns: [
+      [
+        'Engineering',
+        [
+          ['Projects', '/projects', 'rover', 'Six rover models and their payloads'],
+          ['Chassis and payload', '/#part_focus_1', 'eye', 'Where the rover carries its instruments'],
+          ['Robotic arm', '/#part_focus_2_left', 'arm', 'Reach, lift and sampling'],
+          ['Mobility', '/#part_focus_3_right', 'wheel', 'Suspension and wheel contact'],
         ],
-      },
-      {
-        heading: 'Tools',
-        links: [
-          { label: 'Mission Planner', description: 'Schedule sols and science goals.', href: '#products', badge: 'Beta' },
-          { label: 'Telemetry Lake', description: 'Time-series store for rover data.', href: '#products' },
-          { label: 'Operations Console', description: 'Live cockpit for the surface team.', href: '#products' },
+      ],
+      [
+        'Explore in 3D',
+        [
+          ['Mars landing', '/#hero_intro', 'globe', 'Choose a rover for the surface'],
+          ['Exploded view', '/#final_recenter', 'explode', 'Separate the main assemblies'],
+          ['Orbit lab', '/#free_explore_unlock', 'cube', 'Rotate and inspect the machine'],
         ],
-      },
+      ],
     ],
-    spotlight: {
-      eyebrow: 'Featured',
-      title: 'Curiosity Telemetry v4',
-      body: 'Stream every instrument reading, drill torque, and motor current at mission-frame rates.',
-      ctaLabel: 'Read the launch notes',
-      ctaHref: '#products',
-    },
   },
   {
-    id: 'solutions',
-    triggerLabel: 'Solutions',
-    triggerIcon: 'compass',
-    groups: [
-      {
-        heading: 'By mission',
-        links: [
-          { label: 'Sample Return', description: 'End-to-end caching workflows.', href: '#solutions' },
-          { label: 'Long-duration', description: 'Year-long autonomous science ops.', href: '#solutions' },
-          { label: 'Human precursor', description: 'Pathfinder rovers for crewed missions.', href: '#solutions' },
+    label: 'Missions',
+    feature: ['Competition archive', '/achievements', 'urc26-butte-celebration'],
+    columns: [
+      [
+        'Competition',
+        [
+          ['Achievements', '/achievements', 'trophy', 'Results from the international field'],
+          ['Submissions', '/submissions', 'layers', 'Watch the engineering reviews'],
+          ['Milestones', '/achievements#helix-gallery', 'globe', 'Travel the mission timeline'],
         ],
-      },
-      {
-        heading: 'By team',
-        links: [
-          { label: 'Engineering', description: 'Hardware-in-the-loop validation.', href: '#solutions' },
-          { label: 'Science', description: 'Planetary geology workflows.', href: '#solutions' },
-          { label: 'Operations', description: 'Shift handover & anomaly response.', href: '#solutions' },
+      ],
+      [
+        'On Earth',
+        [
+          ['Field record', '/#surface-record', 'compass', 'Follow the team into the desert'],
+          ['Outreach', '/#outreach-log', 'users', 'Demonstrations, workshops and events'],
+          ['Impact', '/achievements#achievement-evidence', 'chart', 'The season in numbers'],
         ],
-      },
+      ],
     ],
-    spotlight: {
-      eyebrow: 'Case study',
-      title: 'UMRT Gale Crater ops',
-      body: 'How our team kept the rover productive across 4,000 sols of remote operations.',
-      ctaLabel: 'Read the case study',
-      ctaHref: '#solutions',
-    },
   },
   {
-    id: 'developers',
-    triggerLabel: 'Developers',
-    triggerIcon: 'terminal',
-    groups: [
-      {
-        heading: 'Build',
-        links: [
-          { label: 'API Reference', description: 'REST + gRPC for rover telemetry.', href: '#developers' },
-          { label: 'SDKs', description: 'TypeScript, Python and Rust clients.', href: '#developers' },
-          { label: 'Webhooks', description: 'Real-time event streams.', href: '#developers' },
+    label: 'Team',
+    feature: ['Join the team', '/join', 'urc26-team-rovers'],
+    columns: [
+      [
+        'People',
+        [
+          ['Divisions', '/team/architecture', 'layers', 'How our engineering teams work together'],
+          ['Leadership', '/team/leadership', 'users', 'Advisors and team leads'],
+          ['Core team', '/team/core', 'globe', 'Meet the people behind the rover'],
         ],
-      },
-      {
-        heading: 'Learn',
-        links: [
-          { label: 'Quickstart', description: 'First command in under five minutes.', href: '#developers' },
-          { label: 'Guides', description: 'Patterns for autonomy, science, ops.', href: '#developers' },
-          { label: 'Changelog', description: 'Latest SDK + API releases.', href: '#developers', badge: 'New' },
+      ],
+      [
+        'Get involved',
+        [
+          ['Recruitment', '/join', 'bolt', 'Find your place in the next season'],
+          ['Certificates', '/certificates', 'verified', 'Check a certificate issued by UMRT'],
+          ['Contact', '/#mission-footer', 'compass', 'Get in touch with the team'],
         ],
-      },
+      ],
     ],
-    spotlight: {
-      eyebrow: 'For developers',
-      title: 'Mission SDK 4.0',
-      body: 'A unified surface for commanding the rover, subscribing to telemetry, and shipping science.',
-      ctaLabel: 'Browse the docs',
-      ctaHref: '#developers',
-    },
   },
+];
+export const links = [
+  ['Learning Hub', '/learning'],
+  ['Sponsors', '/sponsors'],
 ];

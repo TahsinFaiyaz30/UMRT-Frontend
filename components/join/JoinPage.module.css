@@ -1,0 +1,748 @@
+.page {
+  --pointer-x: 0;
+  --pointer-y: 0;
+  position: relative;
+  overflow: clip;
+  background: #050504;
+  color: var(--paper);
+}
+
+.hero {
+  position: relative;
+  min-height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+  padding: clamp(112px, 13vh, 148px) clamp(22px, 5vw, 78px) clamp(56px, 8vh, 88px);
+  background:
+    radial-gradient(circle at 78% 18%, rgba(255, 90, 31, 0.13), transparent 28%),
+    radial-gradient(circle at 12% 74%, rgba(127, 33, 15, 0.16), transparent 32%),
+    linear-gradient(155deg, #0c0704 0%, #070604 48%, #030302 100%);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Lightweight GPU-Friendly Atmosphere (matches /certificates)                 */
+/* -------------------------------------------------------------------------- */
+
+.atmosphere,
+.atmosphere > span {
+  position: absolute;
+  pointer-events: none;
+}
+
+.atmosphere {
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.grid {
+  inset: -18%;
+  opacity: 0.32;
+  background-image:
+    linear-gradient(rgba(242, 239, 232, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(242, 239, 232, 0.045) 1px, transparent 1px);
+  background-size: clamp(68px, 6vw, 104px) clamp(68px, 6vw, 104px);
+  transform:
+    perspective(760px)
+    rotateX(61deg)
+    translateY(22%)
+    translate(calc(var(--pointer-x) * -14px), calc(var(--pointer-y) * -10px));
+  transform-origin: center bottom;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 4%, black 34%, transparent 86%);
+  mask-image: linear-gradient(to bottom, transparent 4%, black 34%, transparent 86%);
+  transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glow {
+  top: -20vw;
+  right: -12vw;
+  width: min(56vw, 880px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: 0.65;
+  background:
+    radial-gradient(circle at 37% 41%, rgba(216, 255, 79, 0.09), transparent 6%),
+    radial-gradient(circle at 43% 49%, rgba(255, 90, 31, 0.34), transparent 14%),
+    radial-gradient(circle, rgba(127, 33, 15, 0.34), rgba(15, 5, 2, 0.06) 60%, transparent 70%);
+  transform: translate(calc(var(--pointer-x) * -20px), calc(var(--pointer-y) * -14px));
+  transition: transform 800ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.orbitOne,
+.orbitTwo {
+  border: 1px solid rgba(216, 255, 79, 0.1);
+  border-radius: 50%;
+  transform: translate(calc(var(--pointer-x) * 18px), calc(var(--pointer-y) * 12px));
+  transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.orbitOne {
+  top: -12vw;
+  right: -4vw;
+  width: min(44vw, 700px);
+  aspect-ratio: 1;
+}
+
+.orbitTwo {
+  top: 7vw;
+  right: 7vw;
+  width: min(24vw, 380px);
+  aspect-ratio: 1;
+  border-color: rgba(242, 239, 232, 0.07);
+}
+
+.orbitOne i,
+.orbitTwo i {
+  position: absolute;
+  top: 49%;
+  left: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--signal);
+  box-shadow: 0 0 18px rgba(216, 255, 79, 0.85);
+}
+
+.orbitTwo i {
+  top: 14%;
+  right: 14%;
+  left: auto;
+  width: 4px;
+  height: 4px;
+  background: var(--solar);
+  box-shadow: 0 0 16px rgba(255, 90, 31, 0.85);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Inner Layout                                                                */
+/* -------------------------------------------------------------------------- */
+
+.inner {
+  width: min(100%, 1380px);
+  margin: 0 auto;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Top Split Hero: Editorial Copy + Clean 3D Rover Turntable                   */
+/* -------------------------------------------------------------------------- */
+
+.introGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(320px, 0.95fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: center;
+  margin-bottom: clamp(44px, 6vh, 72px);
+}
+
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 22px;
+  color: var(--signal);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.kicker i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--signal);
+  box-shadow: 0 0 14px rgba(216, 255, 79, 0.9);
+}
+
+.heroTitle {
+  margin: 0;
+  color: var(--paper);
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(3.5rem, 7.6vw, 6.8rem);
+  font-weight: 700;
+  line-height: 0.88;
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
+}
+
+.heroTitle span {
+  display: block;
+  color: var(--signal);
+}
+
+.heroLead {
+  max-width: 54ch;
+  margin: 22px 0 0;
+  color: rgba(242, 239, 232, 0.72);
+  font-size: clamp(0.92rem, 1.08vw, 1.02rem);
+  line-height: 1.75;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  margin-top: 28px;
+}
+
+.primaryCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 24px;
+  border: 1px solid rgba(216, 255, 79, 0.55);
+  border-radius: 999px;
+  background: var(--signal);
+  color: #070604;
+  font-family: var(--font-display), sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 160ms ease, background 160ms ease;
+}
+
+.primaryCta:hover,
+.primaryCta:focus-visible {
+  transform: translateY(-1px);
+  background: #e3ff70;
+}
+
+.protocolTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(242, 239, 232, 0.56);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.protocolTag i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--signal);
+}
+
+/* Minimal, Uncluttered 3D Rover Stage */
+.roverStage {
+  position: relative;
+  height: clamp(320px, 42vh, 430px);
+  border: 1px solid rgba(242, 239, 232, 0.11);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 50% 52%, rgba(255, 90, 31, 0.14), transparent 62%),
+    rgba(10, 8, 6, 0.72);
+  overflow: hidden;
+}
+
+.stageCaption {
+  position: absolute;
+  bottom: 14px;
+  left: 18px;
+  right: 18px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+  color: rgba(242, 239, 232, 0.46);
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Unified Two-Column Console (01 Select Subsystem + 02 Transmit Application)  */
+/* -------------------------------------------------------------------------- */
+
+.console {
+  display: grid;
+  grid-template-columns: minmax(310px, 0.88fr) minmax(0, 1.12fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.trackPanel,
+.formPanel {
+  border: 1px solid rgba(242, 239, 232, 0.12);
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(14, 11, 8, 0.94) 0%, rgba(8, 6, 4, 0.96) 100%);
+  overflow: hidden;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 22px;
+  border-bottom: 1px solid rgba(242, 239, 232, 0.08);
+  color: rgba(242, 239, 232, 0.56);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.panelHeader span:last-child {
+  color: var(--signal);
+}
+
+/* Left Panel: Compact Interactive Subsystem Accordion List */
+.trackList {
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  gap: 6px;
+}
+
+.trackItem {
+  border: 1px solid rgba(242, 239, 232, 0.08);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.015);
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.trackItem:hover {
+  border-color: rgba(242, 239, 232, 0.18);
+}
+
+.trackItemActive {
+  border-color: rgba(216, 255, 79, 0.48);
+  background: rgba(216, 255, 79, 0.05);
+}
+
+.trackButton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 13px 15px;
+  border: none;
+  background: transparent;
+  color: var(--paper);
+  text-align: left;
+  cursor: pointer;
+}
+
+.trackButtonLeft {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sysCodeBadge {
+  padding: 3px 8px;
+  border: 1px solid rgba(255, 90, 31, 0.32);
+  border-radius: 999px;
+  background: rgba(255, 90, 31, 0.1);
+  color: #ffb38a;
+  font-family: var(--font-body), monospace;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.trackItemActive .sysCodeBadge {
+  border-color: rgba(216, 255, 79, 0.45);
+  background: rgba(216, 255, 79, 0.14);
+  color: var(--signal);
+}
+
+.trackName {
+  font-family: var(--font-display), sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.trackIndicator {
+  color: rgba(242, 239, 232, 0.4);
+  font-size: 11px;
+}
+
+.trackItemActive .trackIndicator {
+  color: var(--signal);
+}
+
+.trackDetails {
+  padding: 0 15px 14px;
+  border-top: 1px solid rgba(242, 239, 232, 0.06);
+}
+
+.trackDesc {
+  margin: 10px 0 0;
+  color: rgba(242, 239, 232, 0.66);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+.trackChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trackChip {
+  padding: 3px 8px;
+  border: 1px solid rgba(242, 239, 232, 0.1);
+  border-radius: 999px;
+  color: rgba(242, 239, 232, 0.72);
+  font-size: 9px;
+  letter-spacing: 0.05em;
+}
+
+.protocolSummary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 4px 12px 12px;
+  padding: 12px;
+  border-top: 1px solid rgba(242, 239, 232, 0.08);
+}
+
+.protocolStep {
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(242, 239, 232, 0.46);
+}
+
+.protocolStep b {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--solar);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Right Panel: Streamlined Candidate Application Form                         */
+/* -------------------------------------------------------------------------- */
+
+.formBody {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px;
+}
+
+.selectedBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 15px;
+  border: 1px solid rgba(216, 255, 79, 0.28);
+  border-radius: 12px;
+  background: rgba(216, 255, 79, 0.05);
+}
+
+.selectedBanner span {
+  color: rgba(242, 239, 232, 0.56);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.selectedBanner strong {
+  color: var(--signal);
+  font-family: var(--font-display), sans-serif;
+  font-size: 0.95rem;
+}
+
+.fieldRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fieldLabel {
+  color: rgba(242, 239, 232, 0.76);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.input,
+.select,
+.textarea {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid rgba(242, 239, 232, 0.13);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.025);
+  color: var(--paper);
+  font-family: var(--font-body), monospace;
+  font-size: 0.88rem;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.input::placeholder,
+.textarea::placeholder {
+  color: rgba(242, 239, 232, 0.3);
+}
+
+.input:focus,
+.select:focus,
+.textarea:focus {
+  outline: none;
+  border-color: var(--signal);
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.select option {
+  background: #0c0a08;
+  color: var(--paper);
+}
+
+.textarea {
+  min-height: 96px;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.formError {
+  margin: 0;
+  padding: 10px 13px;
+  border: 1px solid rgba(255, 90, 31, 0.45);
+  border-radius: 10px;
+  background: rgba(255, 90, 31, 0.1);
+  color: #ffb38a;
+  font-size: 0.8rem;
+}
+
+.submitBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 20px;
+  border: 1px solid rgba(216, 255, 79, 0.55);
+  border-radius: 12px;
+  background: var(--signal);
+  color: #070604;
+  font-family: var(--font-display), sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.submitBtn:hover:not(:disabled) {
+  background: #e3ff70;
+  transform: translateY(-1px);
+}
+
+.submitBtn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* Confirmed Receipt State */
+.receiptState {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px 22px;
+}
+
+.receiptBanner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid rgba(216, 255, 79, 0.4);
+  border-radius: 14px;
+  background: rgba(216, 255, 79, 0.08);
+}
+
+.receiptSeal {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--signal);
+  color: #070604;
+  font-weight: 800;
+  font-size: 16px;
+}
+
+.receiptBanner span {
+  display: block;
+  color: var(--signal);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.receiptBanner h3 {
+  margin: 3px 0 0;
+  color: var(--paper);
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.2rem;
+}
+
+.receiptGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid rgba(242, 239, 232, 0.1);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.receiptGrid dt {
+  color: rgba(242, 239, 232, 0.42);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.receiptGrid dd {
+  margin: 4px 0 0;
+  color: var(--paper);
+  font-family: var(--font-display), sans-serif;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.receiptFull {
+  grid-column: 1 / -1;
+}
+
+.receiptActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.receiptBtn {
+  text-align: center;
+  overflow-wrap: anywhere;
+  flex: 1;
+  padding: 11px 14px;
+  border: 1px solid rgba(242, 239, 232, 0.16);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--paper);
+  font-family: var(--font-display), sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.receiptBtn:hover {
+  border-color: var(--signal);
+  color: var(--signal);
+}
+
+/* Base Rail */
+.baseRail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: clamp(3rem, 5vh, 4.25rem);
+  padding-top: 18px;
+  border-top: 1px solid rgba(242, 239, 232, 0.09);
+  color: rgba(242, 239, 232, 0.42);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.baseRail i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--signal);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Responsive Breakpoints                                                      */
+/* -------------------------------------------------------------------------- */
+
+@media (max-width: 1024px) {
+  .introGrid,
+  .console {
+    grid-template-columns: 1fr;
+  }
+
+  .roverStage {
+    height: 300px;
+  }
+}
+
+@media (max-width: 640px) {
+  .fieldRow,
+  .protocolSummary,
+  .receiptGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.trackButton { min-height: 48px; text-align: left; }
+.trackButtonLeft, .trackName, .fieldGroup, .formPanel, .selectedBanner, .receiptGrid dd { min-width: 0; overflow-wrap: anywhere; }
+.fieldGroup :is(input, textarea, select) { width: 100%; max-width: 100%; font-size: 16px; }
+@media (min-width: 730px) and (max-width: 1024px) {
+  .introGrid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 4vw; }
+  .roverStage { height: min(40vw, 340px); }
+  .heroTitle { font-size: 7.4vw; }
+  .heroLead { font-size: 14px; line-height: 1.55; }
+}
+@media (max-width: 640px) {
+  .hero { padding: max(88px, 11svh) 5.5vw 50px; }
+  .heroTitle { font-size: clamp(44px, 14.5vw, 76px); line-height: .94; }
+  .heroLead { margin-top: 16px; font-size: 14px; line-height: 1.58; }
+  .introGrid { margin-bottom: 28px; gap: 24px; }
+  .roverStage { height: clamp(220px, 67vw, 310px); }
+  .panelHeader, .formBody, .trackList { padding-inline: 14px; }
+  .trackButton { padding: 14px 10px; }
+  .trackButtonLeft { gap: 9px; }
+  .trackDetails { padding-inline: 12px; }
+  .selectedBanner, .receiptActions, .baseRail { flex-wrap: wrap; }
+  .selectedBanner { gap: 5px; }
+  .receiptBtn { min-height: 44px; }
+}
+@media (max-height: 540px) {
+  .hero { padding-top: 86px; }
+  .heroTitle { font-size: min(8vw, 12svh); }
+  .heroLead { font-size: 13px; line-height: 1.45; }
+}
+
+
+.sysCodeBadge { white-space: nowrap; }
+@media (max-width: 440px) {
+  .trackButton { gap: 7px; }
+  .trackButtonLeft { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .trackIndicator { white-space: nowrap; font-size: 10px; }
+  .trackName { font-size: .94rem; }
+  .trackChip { white-space: normal; overflow-wrap: anywhere; }
+  .receiptState { padding-inline: 15px; }
+}

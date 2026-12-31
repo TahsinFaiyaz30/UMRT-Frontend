@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": "sec-2026-09-02",
+  "revision": "sections-2026-12-29",
   "resource": "sections",
   "records": [
     {
@@ -13,11 +13,20 @@
         "outline": "ON REAL",
         "accent": "GROUND."
       },
-      "lede": "Every frame here is the actual rover — in the workshop at four in the morning, on excavated terrain outside Dhaka, and on competition soil twelve thousand kilometres from where it was built.",
+      "lede": "Watch the wheels meet a ridge, follow the arm to a panel and see the team around the rover. These photographs trace the work from Dhaka to the Utah desert.",
       "specs": [
-        { "label": "Frames logged", "value": "{count}" },
-        { "label": "Capture", "value": "Field / studio" },
-        { "label": "Classification", "value": "Unrestricted" }
+        {
+          "label": "Frames logged",
+          "value": "{count}"
+        },
+        {
+          "label": "Capture",
+          "value": "Field / studio"
+        },
+        {
+          "label": "Archive",
+          "value": "UMRT"
+        }
       ]
     },
     {
@@ -30,60 +39,170 @@
         "outline": "IT",
         "accent": "MOVE."
       },
-      "lede": "{filmTitle}. Cut from workshop footage, night tests, and the field season — the shortest honest answer to what a student rover programme actually looks like.",
+      "lede": "{filmTitle}. Follow the team from the UIU campus to the field and look for the ways the rover changes from one season to the next.",
       "specs": [
-        { "label": "Runtime", "value": "{runtime}" },
-        { "label": "Renditions", "value": "{renditions}" },
-        { "label": "Payload", "value": "{payload}" }
+        {
+          "label": "Runtime",
+          "value": "{runtime}"
+        },
+        {
+          "label": "Renditions",
+          "value": "{renditions}"
+        },
+        {
+          "label": "Payload",
+          "value": "{payload}"
+        }
       ],
       "footSpecs": [
-        { "label": "Channel", "value": "UMRT / Dhaka" },
-        { "label": "Format", "value": "MP4 · {maxHeight}p" }
+        {
+          "label": "Channel",
+          "value": "UMRT / Dhaka"
+        },
+        {
+          "label": "Format",
+          "value": "MP4 · {maxHeight}p"
+        }
       ]
     },
     {
       "id": "outreach-log",
       "index": "10",
-      "kicker": "Deployment log / where it has been",
+      "kicker": "Events / On campus and in the field",
       "echo": "DEPLOY",
       "title": {
-        "lead": "A ROVER IS ONLY",
-        "outline": "REAL",
-        "accent": "IN PUBLIC."
+        "lead": "MEET",
+        "outline": "THE",
+        "accent": "TEAM."
       },
-      "lede": "Competition fields, exhibition halls, school courtyards. Each entry is a weekend the platform left the lab and had to survive strangers, questions, and its own reliability budget.",
+      "lede": "A school courtyard in Dhaka, a university summit in Gazipur and a field course in Utah. See where students have taken the rover and who they met along the way.",
       "specs": [
-        { "label": "Deployments", "value": "{count}" },
-        { "label": "Frames archived", "value": "{frames}" },
-        { "label": "Window", "value": "2026" }
+        {
+          "label": "Events",
+          "value": "{count}"
+        },
+        {
+          "label": "Frames archived",
+          "value": "{frames}"
+        },
+        {
+          "label": "Window",
+          "value": "2026"
+        }
       ]
     },
     {
-      "id": "crew-teaser",
-      "index": "11",
-      "kicker": "Crew / command structure",
-      "echo": "CREW",
-      "title": {
-        "lead": "PEOPLE",
-        "outline": "BUILD",
-        "accent": "MACHINES."
-      },
-      "lede": "{headcount} students across mechanical, electrical, autonomous, aerial, science, media and logistics. These are the people the rest of the roster reports into.",
-      "specs": [
-        { "label": "Roster", "value": "{headcount}" },
-        { "label": "Sub-teams", "value": "{units}" },
-        { "label": "Shown here", "value": "{leads} leads" }
-      ],
-      "footnote": "Full {headcount}-person roster in preparation"
-    },
-    {
       "id": "partner-marks",
-      "index": "12",
+      "index": "11",
       "kicker": "Support network",
       "echo": "BACKING",
-      "title": { "lead": "BACKED", "outline": "BY", "accent": "" },
+      "title": {
+        "lead": "BACKED",
+        "outline": "BY",
+        "accent": ""
+      },
       "lede": "",
       "specs": []
+    },
+    {
+      "id": "projects-hangar",
+      "index": "12",
+      "kicker": "Projects / Rovers and aerial assistants",
+      "echo": "HANGAR",
+      "title": {
+        "lead": "ENGINEERED",
+        "outline": "ACROSS",
+        "accent": "GENERATIONS."
+      },
+      "lede": "Rotate the team’s models of MAVEN, TELOS, TELOS 2, YGGDRASIL, AXIOS and AURION. Compare how the chassis, wheels and arm changed with each build.",
+      "specs": [
+        {
+          "label": "Project views",
+          "value": "{count}"
+        },
+        {
+          "label": "Rovers",
+          "value": "6 models · 5 generations"
+        },
+        {
+          "label": "Aerial assistants",
+          "value": "2 designs"
+        }
+      ]
+    },
+    {
+      "id": "learning-dsn",
+      "index": "13",
+      "kicker": "Learning Hub / From orbit to Earth",
+      "echo": "SIGNAL",
+      "title": {
+        "lead": "HOW DOES",
+        "outline": "A ROVER",
+        "accent": "SEE?"
+      },
+      "lede": "Explore three instruments on NASA’s Mars Reconnaissance Orbiter, then try the engineering questions that students face in the field.",
+      "specs": [
+        {
+          "label": "Library",
+          "value": "{count}"
+        },
+        {
+          "label": "Films",
+          "value": "{videoCount}"
+        },
+        {
+          "label": "Field notes",
+          "value": "{articleCount}"
+        }
+      ]
+    },
+    {
+      "id": "submissions-vault",
+      "index": "14",
+      "kicker": "Submissions / Competition archive",
+      "echo": "VAULT",
+      "title": {
+        "lead": "BEFORE",
+        "outline": "THE",
+        "accent": "FINALS."
+      },
+      "lede": "Watch the team’s design reviews, compare mission scores from Utah and revisit the podium finishes in Türkiye.",
+      "specs": [
+        {
+          "label": "Records",
+          "value": "{count}"
+        },
+        {
+          "label": "URC reviews",
+          "value": "2022–2026"
+        },
+        {
+          "label": "ARC podiums",
+          "value": "2023 · 2025"
+        }
+      ]
+    },
+    {
+      "id": "sponsors-alliance",
+      "index": "15",
+      "kicker": "Sponsors / Partner with UMRT",
+      "echo": "ALLIANCE",
+      "title": {
+        "lead": "SUPPORT",
+        "outline": "THE NEXT",
+        "accent": "BUILD."
+      },
+      "lede": "Explore financial and hardware support, see how a mark fits on AURION and talk to the team about the next build.",
+      "specs": [
+        {
+          "label": "Options",
+          "value": "{tierCount}"
+        },
+        {
+          "label": "Location",
+          "value": "Dhaka, Bangladesh"
+        }
+      ]
     }
   ]
 }

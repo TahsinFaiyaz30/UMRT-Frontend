@@ -344,7 +344,7 @@ function rankFor(role) {
  */
 async function writeCrewDataset() {
   const records = roster.map((person) => {
-    const slug = crewSlug(person.name);
+    const slug = person.id ?? crewSlug(person.name);
     return {
       id: slug,
       name: person.name,

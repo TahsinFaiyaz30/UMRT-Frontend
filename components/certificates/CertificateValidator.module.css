@@ -1156,3 +1156,25 @@
     transform: none;
   }
 }
+
+.intro h1 { line-height: .87; }
+.inputShell input { font-size: 16px; }
+.inputShell, .inputShell input, .searchPanel, .console > * { min-width: 0; }
+.console :is(dd, strong) { overflow-wrap: anywhere; }
+@media (max-width: 820px) {
+  .hero { padding-top: max(90px, 11svh); }
+  .intro { gap: 22px; margin-bottom: 28px; }
+  .intro h1 { font-size: clamp(50px, min(16vw, 11.6svh), 96px); }
+  .introCopy { gap: 18px; }
+  .introCopy > p { line-height: 1.55; }
+  .protocol { flex-direction: row; align-items: center; flex-wrap: wrap; padding-block: 13px; }
+  .console { scroll-margin-top: 84px; }
+}
+@media (max-height: 550px) and (min-width: 620px) {
+  .hero { padding-top: 90px; }
+  .intro { grid-template-columns: 1fr 1fr; gap: 5vw; align-items: center; }
+  .intro h1 { font-size: min(8.4vw, 14.5svh); }
+  .introCopy { display: block; }
+  .introCopy > p { font-size: 13px; }
+  .protocol { margin-top: 16px; }
+}

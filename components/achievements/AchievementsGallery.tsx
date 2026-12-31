@@ -1,5 +1,8 @@
 'use client';
 
+import archive from '@/data/content/achievements.json';
+import { resolveMediaRef } from '@/lib/content';
+
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 
@@ -22,72 +25,11 @@ interface Achievement {
   image: string | null;
 }
 
-const achievements: Achievement[] = [
-  {
-    year: '2025',
-    title: 'URC Top 5 Finish',
-    category: 'Competition',
-    description:
-      'Achieved a top 5 placement at URC 2025 at the Mars Desert Research Station',
-    image: null,
-  },
-  {
-    year: '2024',
-    title: 'Technical Innovation Award',
-    category: 'Innovation',
-    description:
-      'Won the autonomous navigation category for real-time SLAM and obstacle avoidance',
-    image: null,
-  },
-  {
-    year: '2024',
-    title: 'URC Top 10 Finish',
-    category: 'Competition',
-    description:
-      'Top 10 at Mars Desert Research Station, our best result to date',
-    image: null,
-  },
-  {
-    year: '2023',
-    title: 'European Rover Challenge',
-    category: 'Competition',
-    description:
-      "Top 15 finish at ERC in Poland against the world's best university teams",
-    image: null,
-  },
-  {
-    year: '2022',
-    title: 'Best Rookie Team Award',
-    category: 'Award',
-    description:
-      'Most promising newcomer at URC 2022 among 100+ international teams',
-    image: null,
-  },
-  {
-    year: '2022',
-    title: 'URC Qualification',
-    category: 'Foundation',
-    description:
-      'First-ever qualification for the University Rover Challenge',
-    image: null,
-  },
-  {
-    year: '2021',
-    title: 'First Rover Prototype',
-    category: 'Engineering',
-    description:
-      'Built and tested our first 6-wheel rocker-bogie suspension rover',
-    image: null,
-  },
-  {
-    year: '2020',
-    title: 'Team Founded',
-    category: 'Foundation',
-    description:
-      'UMRT was established uniting students from engineering, science, and design',
-    image: null,
-  },
-];
+const achievements: Achievement[] = archive.records.map(({year,title,description,category,media}): Achievement => ({
+  year, title, description, image: resolveMediaRef(media)?.src ?? null,
+  category: category === 'Origin' ? 'Foundation' : category === 'Autonomy' ? 'Innovation'
+    : category === 'Outreach' || category === 'Award' || category === 'Engineering' ? category : 'Competition',
+}));
 
 /* ------------------------------------------------------------------ */
 /*  Category colour map                                                */
@@ -137,7 +79,7 @@ export default function AchievementsGallery() {
       {/* Card grid — 1 col → 2 cols sm → 3 cols md → 4 cols lg */}
       <div className="relative mx-auto mt-16 grid max-w-7xl grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 lg:gap-8">
         {achievements.map((item, i) => (
-          <AchievementCard key={item.title} item={item} index={i} />
+          <AchievementCard key={item.year + item.title} item={item} index={i} />
         ))}
       </div>
     </section>

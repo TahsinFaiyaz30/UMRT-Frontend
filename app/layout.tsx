@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { IBM_Plex_Mono, Space_Grotesk } from 'next/font/google';
 import './globals.css';
+import { Soundscape } from '@/components/sound/Soundscape';
+import { RouteFlight } from '@/components/navigation/RouteFlight';
 
 const plexMono = IBM_Plex_Mono({
   subsets: ['latin'],
@@ -19,11 +21,11 @@ const spaceGrotesk = Space_Grotesk({
 export const metadata: Metadata = {
   title: 'UMRT // Built Beyond Earth',
   description:
-    'Enter the machine. A cinematic, scroll-driven 3D experience by the UIU Mars Rover Team.',
-  metadataBase: new URL('https://umrt.example.com'),
+    'Explore the UIU Mars Rover Team’s rovers, competition films and engineering work in Dhaka, Bangladesh.',
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://uiumarsrover.org'),
   openGraph: {
     title: 'UMRT // Built Beyond Earth',
-    description: 'Enter the machine. Explore the rover built for worlds without roads.',
+    description: 'Explore six student-built rover models from United International University in Dhaka.',
     type: 'website',
     images: [
       {
@@ -37,7 +39,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'UMRT // Built Beyond Earth',
-    description: 'Enter the machine. Explore the rover built for worlds without roads.',
+    description: 'Explore six student-built rover models from United International University in Dhaka.',
     images: ['/og.png'],
   },
 };
@@ -49,7 +51,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${plexMono.variable} ${spaceGrotesk.variable} bg-mars-900`}
     >
       <body className="min-h-screen bg-mars-900 font-body text-mars-50 antialiased selection:bg-[#d8ff4f] selection:text-black">
-        {children}
+        <Soundscape />
+        <RouteFlight>{children}</RouteFlight>
       </body>
     </html>
   );

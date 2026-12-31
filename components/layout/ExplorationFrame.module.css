@@ -1,0 +1,28 @@
+.frame {
+  --edge: max(5.6vw, (100vw - 1660px) / 2);
+  --mono: var(--font-body), monospace;
+  font-family: var(--font-display), sans-serif;
+  color: var(--paper);
+  background: #08090b;
+}
+
+.frame main :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+.frame main button:not(:disabled) {
+  cursor: pointer;
+}
+.frame main button:disabled {
+  cursor: default;
+  opacity: 0.54;
+}
+.empty {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+}
+.empty button {
+  text-decoration: underline;
+  margin-left: 0.5rem;
+}

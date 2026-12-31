@@ -25,14 +25,6 @@ const MarsExperience = dynamic(
 export default function Page() {
   return (
     <>
-      {/* Keep the large rover asset route-local: the achievements journey is
-          now entirely model-free and should never pay this network cost. */}
-      <link
-        rel="preload"
-        as="fetch"
-        crossOrigin="anonymous"
-        href="/models/curiosity_v4_semantic_external.glb"
-      />
       {/* The experience is client-only, but its CSS module must belong to the
           route bundle. Otherwise Next can detach it when leaving Home and
           return the cached WebGL chunk without restoring the panel styles. */}

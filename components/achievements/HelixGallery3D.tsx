@@ -1,4 +1,5 @@
 'use client';
+import { useRouteFlight, useRouteReady } from '@/components/navigation/RouteFlightContext';
 
 import {
   createContext,
@@ -11,6 +12,7 @@ import {
   useState,
   Suspense,
 } from 'react';
+import { audible } from '@/lib/sound';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Edges } from '@react-three/drei';
 import * as THREE from 'three';
@@ -74,8 +76,6 @@ const PAGE_SIZE = 8;
  *  Scroll Animation Constants                                         *
  * ================================================================== */
 const SCROLL_DAMPING   = 7.5;
-/** Matches the `.canvasFallback` opacity transition. */
-const VEIL_FADE_MS = 520;
 /** Scroll length granted to each record. */
 const SECTION_SVH_PER_RECORD = 88;
 const SECTION_SVH_PADDING = 96;
@@ -520,8 +520,8 @@ const ArchiveCardFace = memo(function ArchiveCardFace({
       {media ? <CardMedia asset={media} priority={index < EAGER_CARD_COUNT} /> : null}
       <div className={styles.cardGrid} aria-hidden="true" />
       <div className={styles.cardHead}>
-        <span>ARC / {String(index + 1).padStart(2, '0')}</span>
-        <span className={styles.status}><i /> VERIFIED</span>
+        <span>LOG / {String(index + 1).padStart(2, '0')}</span>
+        <span className={styles.status}><i /> {record.source ? 'SOURCED' : 'TEAM ARCHIVE'}</span>
       </div>
       <div className={styles.cardCore}>
         <p className={styles.cardCategory}>{record.category}</p>
@@ -678,6 +678,15 @@ function HelixGroup({
       previous.group !== groupRef.current
       || previous.position !== motionPosition
     ) {
+      if (previous.group === groupRef.current && Number.isFinite(previous.position)) {
+        const turns = motionPosition - previous.position;
+        const bearing = Math.sin(motionPosition * ANGLE_STEP);
+        // One detent as a new record reaches focus. No continuous scroll noise.
+        if (!reduceMotion && Math.round(previous.position) !== Math.round(motionPosition)) {
+          const speed = Math.min(1, Math.abs(turns) / (Math.max(0.01, delta) * 4));
+          audible()?.play('record', 'detent', 0.047 + 0.028 * speed, bearing * 0.38, 0.98, 5550, 0.26);
+        }
+      }
       // One record of scroll = one angular step and one vertical drop.
       groupRef.current.rotation.y = motionPosition * ANGLE_STEP;
       groupRef.current.position.y = motionPosition * Y_STEP;
@@ -935,13 +944,13 @@ function Overlay({
     <div className={styles.hud} data-active={active ? 'true' : 'false'}>
       <div className={styles.hudTop}>
         <div className={styles.hudIdentity}>
-          <span>MISSION EVIDENCE / LIVE</span>
+          <span>TEAM ARCHIVE / UMRT</span>
           <strong>{activeItem.title}</strong>
         </div>
         <div className={styles.hudProgress}>
           <div className={styles.progressMeta}>
             <span>
-              ARC {String(activeIndex + 1).padStart(2, '0')} / {String(recordCount).padStart(2, '0')}
+              LOG {String(activeIndex + 1).padStart(2, '0')} / {String(recordCount).padStart(2, '0')}
             </span>
             <span ref={percentRef}>000%</span>
           </div>
@@ -981,9 +990,22 @@ function Overlay({
         })}
       </aside>
 
+      <div className={styles.readout} aria-hidden="true">
+        <strong>{activeItem.title}</strong>
+        <p>{activeItem.description}</p>
+      </div>
       <div className={styles.hudBottom}>
-        <span>23.8103° N / 90.4125° E</span>
-        <span className={styles.scrollCue}>SCROLL / ORBIT / ACQUIRE</span>
+        {activeItem.source ? (
+          <a className={styles.sourceLink} href={activeItem.source.href} target="_blank" rel="noreferrer">
+            {activeItem.source.label} ↗
+          </a>
+        ) : <span>23.8103° N / 90.4125° E</span>}
+        {activeItem.id === 'arc-2023' || activeItem.id === 'urc-2023' ? (
+          <span className={styles.models}>
+            <a className={styles.sourceLink} href="/projects#telos-gen2">TELOS</a>
+            <a className={styles.sourceLink} href="/projects#telos-2">TELOS 2</a>
+          </span>
+        ) : <span className={styles.scrollCue}>SCROLL / ORBIT / ACQUIRE</span>}
         <span>{activeItem.year} / {activeItem.category}</span>
       </div>
     </div>
@@ -1004,10 +1026,10 @@ export default function HelixGallery3D() {
     cards: new Map(),
   });
   const [canvasActive, setCanvasActive] = useState(false);
-  const [canvasMounted, setCanvasMounted] = useState(false);
+  const canvasMounted = true;
   const [contextLost, setContextLost] = useState(false);
   const [shadersReady, setShadersReady] = useState(false);
-  const [veilMounted, setVeilMounted] = useState(true);
+  const { covered } = useRouteFlight();
   // Programs die with their context. Remounting the warm-up rebuilds them
   // behind the same curtain instead of stalling the first restored frame.
   const [warmupGeneration, setWarmupGeneration] = useState(0);
@@ -1033,6 +1055,7 @@ export default function HelixGallery3D() {
   // reported total rather than the pages loaded so far — otherwise the
   // document would grow under the reader on every fetch.
   const recordCount = Math.max(records.length, total ?? 0);
+  useRouteReady('archive', status !== 'loading' && (recordCount === 0 || shadersReady || contextLost));
 
   const handleShadersReady = useCallback(() => setShadersReady(true), []);
   const handleContextLost = useCallback((lost: boolean) => {
@@ -1115,54 +1138,6 @@ export default function HelixGallery3D() {
     return () => observer.disconnect();
   }, []);
 
-  // Create the context a viewport and a half ahead of the archive, then keep
-  // it for the lifetime of the route. Building this scene's GPU programs costs
-  // seconds of main thread on a cold context; a canvas that is retired on
-  // scroll-away pays that price again every time the reader comes back.
-  useEffect(() => {
-    if (canvasMounted) return undefined;
-    const container = containerRef.current;
-    if (!container) return undefined;
-
-    let idleHandle = 0;
-    let fallbackTimer = 0;
-    const mount = () => setCanvasMounted(true);
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        observer.disconnect();
-        // Hydration and the hero's own first paint come first. Warming the
-        // archive during the reader's approach is free; warming it while the
-        // page is still becoming interactive is not.
-        if (typeof window.requestIdleCallback === 'function') {
-          idleHandle = window.requestIdleCallback(mount, { timeout: 1_500 });
-        } else {
-          fallbackTimer = window.setTimeout(mount, 300);
-        }
-      },
-      { rootMargin: '150% 0px' },
-    );
-    observer.observe(container);
-
-    return () => {
-      observer.disconnect();
-      if (idleHandle) window.cancelIdleCallback?.(idleHandle);
-      if (fallbackTimer) window.clearTimeout(fallbackTimer);
-    };
-  }, [canvasMounted]);
-
-  // Retire the curtain only after its fade, so the archive is never revealed
-  // in a single frame and the spinner stops animating once it is gone.
-  useEffect(() => {
-    if (!shadersReady) {
-      setVeilMounted(true);
-      return undefined;
-    }
-    const timer = window.setTimeout(() => setVeilMounted(false), VEIL_FADE_MS);
-    return () => window.clearTimeout(timer);
-  }, [shadersReady]);
-
   useEffect(() => () => {
     scroll.target = 0;
     scroll.current = 0;
@@ -1222,7 +1197,7 @@ export default function HelixGallery3D() {
             >
               <HybridFrameGovernor
                 startupDurationMs={1_200}
-                suspended={!canvasActive}
+                suspended={shadersReady && (!canvasActive || covered)}
                 reduceMotion={reduceMotion}
               />
               <WebGLRendererLifecycle />
@@ -1274,15 +1249,6 @@ export default function HelixGallery3D() {
           </>
         )}
 
-        {veilMounted && (
-          <div
-            className={styles.canvasFallback}
-            data-ready={shadersReady && ready ? 'true' : undefined}
-            aria-hidden="true"
-          >
-            <i /><span>INITIALIZING ORBITAL ARCHIVE</span>
-          </div>
-        )}
         {status === 'error' && (
           <div className={styles.contextNotice} role="status">
             <span>ARCHIVE LINK INTERRUPTED</span>

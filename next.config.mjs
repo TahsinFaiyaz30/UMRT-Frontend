@@ -7,6 +7,8 @@ const isSitesStaticExport = process.env.SITES_STATIC_EXPORT === '1';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Isolated QA builds must not overwrite a running preview's manifests.
+  distDir: process.env.UMRT_NEXT_DIST_DIR || '.next',
   output: isSitesStaticExport ? 'export' : undefined,
   outputFileTracingRoot: path.join(__dirname, './'),
   reactStrictMode: true,

@@ -1,4 +1,5 @@
 import manifest from '@/data/media-manifest.json';
+import modelPosters from '@/data/vehicle-posters.json';
 import type { MediaAsset, MediaRef } from './types';
 
 /**
@@ -10,7 +11,7 @@ import type { MediaAsset, MediaRef } from './types';
  * not care which.
  */
 
-const assets = manifest.assets as unknown as MediaAsset[];
+const assets = [...manifest.assets, ...modelPosters] as unknown as MediaAsset[];
 
 const byId = new Map<string, MediaAsset>(assets.map((asset) => [asset.id, asset]));
 

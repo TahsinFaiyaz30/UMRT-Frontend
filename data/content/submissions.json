@@ -1,0 +1,400 @@
+{
+  "schemaVersion": 1,
+  "revision": "submissions-2026-12-29",
+  "resource": "submissions",
+  "records": [
+    {
+      "id": "sar-2026-urc",
+      "code": "UMRT-SAR-2026-URC",
+      "title": "AURION · URC 2026",
+      "competition": "URC",
+      "competitionFull": "University Rover Challenge",
+      "year": "2026",
+      "date": "2026",
+      "rover": "AURION",
+      "projectRef": "aurion-gen5",
+      "gate": "SAR",
+      "gateLabel": "System Acceptance Review",
+      "status": "3rd worldwide · 1st in Asia",
+      "scoreSummary": "400.44 / 500 points",
+      "abstract": "AURION took UIU to the URC podium for the first time. The team finished third in a field of 38 finalists and led the Asian teams for the fifth consecutive season.",
+      "reviewUrl": "https://www.youtube.com/watch?v=_a23Pg7axjw",
+      "source": {
+        "label": "URC 2026 score sheet",
+        "url": "https://urc.marssociety.org/home/about-urc/history/urc2026/urc2026-scores"
+      },
+      "rubricScores": [
+        {
+          "subsystem": "System Acceptance Review",
+          "score": 94.81,
+          "maxScore": 100,
+          "note": "The design review contributes to the final score alongside the four field missions."
+        },
+        {
+          "subsystem": "Science",
+          "score": 85,
+          "maxScore": 100,
+          "note": "Investigate a site, collect samples and interpret the findings."
+        },
+        {
+          "subsystem": "Delivery",
+          "score": 62,
+          "maxScore": 100,
+          "note": "Carry a payload across difficult terrain."
+        },
+        {
+          "subsystem": "Equipment Servicing",
+          "score": 72.63,
+          "maxScore": 100,
+          "note": "Operate equipment with the rover’s arm."
+        },
+        {
+          "subsystem": "Autonomous Navigation",
+          "score": 86,
+          "maxScore": 100,
+          "note": "Find targets without driving instructions from an operator."
+        }
+      ],
+      "complianceSpecs": [],
+      "deliverableHighlights": [],
+      "dossierSections": [
+        {
+          "code": "01",
+          "title": "A closer look at navigation",
+          "summary": "The rover needs to do two things at once. Satellite positioning helps it find a route to the target, while stereo cameras show what is directly in its path.",
+          "metrics": "Autonomous navigation · 86 / 100"
+        }
+      ],
+      "coverMedia": "urc26-team-banner",
+      "featured": true,
+      "orbitalGateIndex": 0
+    },
+    {
+      "id": "sar-2025-urc",
+      "code": "UMRT-SAR-2025-URC",
+      "title": "AXIOS · URC 2025",
+      "competition": "URC",
+      "competitionFull": "University Rover Challenge",
+      "year": "2025",
+      "date": "2025",
+      "rover": "AXIOS",
+      "projectRef": "axios-gen4",
+      "gate": "SAR",
+      "gateLabel": "System Acceptance Review",
+      "status": "6th worldwide · 1st in Asia",
+      "scoreSummary": "325.93 / 500 points",
+      "abstract": "AXIOS earned a perfect score in Science. Its field laboratory brought site selection, sample collection and analysis together on the rover.",
+      "reviewUrl": "https://www.youtube.com/watch?v=xgVbjqFUdvA",
+      "source": {
+        "label": "URC 2025 score sheet",
+        "url": "https://urc.marssociety.org/home/about-urc/history/urc2025/urc2025-scores"
+      },
+      "rubricScores": [
+        {
+          "subsystem": "System Acceptance Review",
+          "score": 92.53,
+          "maxScore": 100,
+          "note": "The design review contributes to the final score alongside the four field missions."
+        },
+        {
+          "subsystem": "Science",
+          "score": 100,
+          "maxScore": 100,
+          "note": "Investigate a site, collect samples and interpret the findings."
+        },
+        {
+          "subsystem": "Delivery",
+          "score": 35,
+          "maxScore": 100,
+          "note": "Carry a payload across difficult terrain."
+        },
+        {
+          "subsystem": "Equipment Servicing",
+          "score": 42.4,
+          "maxScore": 100,
+          "note": "Operate equipment with the rover’s arm."
+        },
+        {
+          "subsystem": "Autonomous Navigation",
+          "score": 56,
+          "maxScore": 100,
+          "note": "Find targets without driving instructions from an operator."
+        }
+      ],
+      "complianceSpecs": [],
+      "deliverableHighlights": [],
+      "dossierSections": [
+        {
+          "code": "01",
+          "title": "From site selection to measurement",
+          "summary": "Before collecting material the team could use Raman spectroscopy to examine a site. The wet laboratory then allowed the team to test the material it collected.",
+          "metrics": "Science · 100 / 100"
+        }
+      ],
+      "orbitalGateIndex": 1
+    },
+    {
+      "id": "arc-2025",
+      "code": "UMRT-ARC-2025",
+      "title": "AXIOS · ARC 2025",
+      "competition": "ARC",
+      "competitionFull": "Anatolian Rover Challenge",
+      "rover": "AXIOS",
+      "year": "2025",
+      "date": "2025",
+      "projectRef": "axios-gen4",
+      "gate": "Finals",
+      "gateLabel": "Competition results",
+      "status": "Anatolian Rover Challenge · Türkiye",
+      "scoreSummary": "3rd overall",
+      "abstract": "AXIOS finished third in Türkiye. The judges also recognised the team’s work in science and autonomous driving.",
+      "rubricScores": [],
+      "complianceSpecs": [],
+      "deliverableHighlights": [],
+      "dossierSections": [
+        {
+          "code": "01",
+          "title": "Best Science",
+          "summary": "AXIOS carried a laboratory for testing soil on site. The team also earned full marks in the science mission at URC earlier that season.",
+          "metrics": "Science award · ARC 2025"
+        },
+        {
+          "code": "02",
+          "title": "Best Autonomous Driving and Control System",
+          "summary": "The navigation system combined a depth camera, LiDAR and GPS to detect obstacles and choose routes.",
+          "metrics": "Autonomy award · ARC 2025"
+        }
+      ],
+      "source": {
+        "label": "UMRT competition history",
+        "url": "https://marsrover.uiu.ac.bd/achievements/achievements.html"
+      },
+      "orbitalGateIndex": 2
+    },
+    {
+      "id": "sar-2024-urc",
+      "code": "UMRT-SAR-2024-URC",
+      "title": "YGGDRASIL · URC 2024",
+      "competition": "URC",
+      "competitionFull": "University Rover Challenge",
+      "year": "2024",
+      "date": "2024",
+      "rover": "YGGDRASIL",
+      "projectRef": "yggdrasil-gen3",
+      "gate": "SAR",
+      "gateLabel": "System Acceptance Review",
+      "status": "5th worldwide · 1st in Asia",
+      "scoreSummary": "304.25 / 500 points",
+      "abstract": "YGGDRASIL moved UIU into the top five at URC. The team earned 72 points for equipment servicing, up from 50 the previous year.",
+      "reviewUrl": "https://www.youtube.com/watch?v=uKANf94gSFs",
+      "source": {
+        "label": "URC 2024 score sheet",
+        "url": "https://urc.marssociety.org/home/about-urc/history/urc2024/urc2024-scores"
+      },
+      "rubricScores": [
+        {
+          "subsystem": "System Acceptance Review",
+          "score": 89.25,
+          "maxScore": 100,
+          "note": "The design review contributes to the final score alongside the four field missions."
+        },
+        {
+          "subsystem": "Science",
+          "score": 79,
+          "maxScore": 100,
+          "note": "Investigate a site, collect samples and interpret the findings."
+        },
+        {
+          "subsystem": "Extreme Delivery",
+          "score": 30,
+          "maxScore": 100,
+          "note": "Carry a payload across difficult terrain."
+        },
+        {
+          "subsystem": "Equipment Servicing",
+          "score": 72,
+          "maxScore": 100,
+          "note": "Operate equipment with the rover’s arm."
+        },
+        {
+          "subsystem": "Autonomous Navigation",
+          "score": 34,
+          "maxScore": 100,
+          "note": "Find targets without driving instructions from an operator."
+        }
+      ],
+      "complianceSpecs": [],
+      "deliverableHighlights": [],
+      "dossierSections": [
+        {
+          "code": "01",
+          "title": "What can the operator see?",
+          "summary": "Look for the separate views used for driving and for the scientific survey. A depth camera helps judge distance, while a panorama places a sample in its surroundings.",
+          "metrics": "Equipment servicing · 72 / 100"
+        }
+      ],
+      "orbitalGateIndex": 3
+    },
+    {
+      "id": "sar-2023-urc",
+      "code": "UMRT-SAR-2023-URC",
+      "title": "TELOS · URC 2023",
+      "competition": "URC",
+      "competitionFull": "University Rover Challenge",
+      "year": "2023",
+      "date": "2023",
+      "rover": "TELOS",
+      "projectRef": "telos-gen2",
+      "gate": "SAR",
+      "gateLabel": "System Acceptance Review",
+      "status": "9th worldwide · 1st in Asia",
+      "scoreSummary": "273.59 / 500 points",
+      "abstract": "TELOS was the first UIU rover to finish in the top ten at URC. The review introduces ICARUS, an autonomous aircraft designed to work alongside the ground vehicle.",
+      "reviewUrl": "https://www.youtube.com/watch?v=w3vRvjVvu4A",
+      "videoWarning": "The opening sequence contains flashing images.",
+      "source": {
+        "label": "URC 2023 score sheet",
+        "url": "https://urc.marssociety.org/home/about-urc/history/urc2023/urc2023-scores"
+      },
+      "rubricScores": [
+        {
+          "subsystem": "System Acceptance Review",
+          "score": 93.06,
+          "maxScore": 100,
+          "note": "The design review contributes to the final score alongside the four field missions."
+        },
+        {
+          "subsystem": "Science",
+          "score": 68.73,
+          "maxScore": 100,
+          "note": "Investigate a site, collect samples and interpret the findings."
+        },
+        {
+          "subsystem": "Extreme Delivery",
+          "score": 45,
+          "maxScore": 100,
+          "note": "Carry a payload across difficult terrain."
+        },
+        {
+          "subsystem": "Equipment Servicing",
+          "score": 50,
+          "maxScore": 100,
+          "note": "Operate equipment with the rover’s arm."
+        },
+        {
+          "subsystem": "Autonomous Navigation",
+          "score": 16.8,
+          "maxScore": 100,
+          "note": "Find targets without driving instructions from an operator."
+        }
+      ],
+      "complianceSpecs": [],
+      "deliverableHighlights": [],
+      "dossierSections": [
+        {
+          "code": "01",
+          "title": "Two platforms, two viewpoints",
+          "summary": "The aircraft can see beyond the next rise. TELOS works close to the surface, where a remote operator can position the arm and collect soil or rock.",
+          "metrics": "Rover · TELOS   /   UAV · ICARUS"
+        }
+      ],
+      "orbitalGateIndex": 4
+    },
+    {
+      "id": "arc-2023",
+      "code": "UMRT-ARC-2023",
+      "title": "TELOS · ARC 2023",
+      "competition": "ARC",
+      "competitionFull": "Anatolian Rover Challenge",
+      "rover": "TELOS",
+      "year": "2023",
+      "date": "2023",
+      "projectRef": "telos-gen2",
+      "gate": "Finals",
+      "gateLabel": "Competition results",
+      "status": "Anatolian Rover Challenge · Türkiye",
+      "scoreSummary": "3rd overall",
+      "abstract": "TELOS earned UIU its first podium at the Anatolian Rover Challenge. The team finished third in a field that drew universities from 15 countries.",
+      "rubricScores": [],
+      "complianceSpecs": [],
+      "deliverableHighlights": [],
+      "dossierSections": [
+        {
+          "code": "01",
+          "title": "From Utah to Türkiye",
+          "summary": "In the same year, the team finished ninth at the University Rover Challenge. Both results belong to the second generation of UIU’s rover programme.",
+          "metrics": "TELOS · Generation II"
+        }
+      ],
+      "source": {
+        "label": "UMRT competition history",
+        "url": "https://marsrover.uiu.ac.bd/achievements/achievements.html"
+      },
+      "orbitalGateIndex": 5
+    },
+    {
+      "id": "sar-2022-urc",
+      "code": "UMRT-SAR-2022-URC",
+      "title": "MAVEN · URC 2022",
+      "competition": "URC",
+      "competitionFull": "University Rover Challenge",
+      "year": "2022",
+      "date": "2022",
+      "rover": "MAVEN",
+      "projectRef": "maven-gen1",
+      "gate": "SAR",
+      "gateLabel": "System Acceptance Review",
+      "status": "13th worldwide · 1st in Asia",
+      "scoreSummary": "236.67 / 500 points",
+      "abstract": "MAVEN brought UIU to the URC finals for the first time. The team placed thirteenth overall and first among Asian teams.",
+      "reviewUrl": "https://www.youtube.com/watch?v=elEY-_VirTA",
+      "source": {
+        "label": "URC 2022 score sheet",
+        "url": "https://urc.marssociety.org/home/about-urc/history/urc2022/urc2022-scores"
+      },
+      "rubricScores": [
+        {
+          "subsystem": "System Acceptance Review",
+          "score": 90.92,
+          "maxScore": 100,
+          "note": "The design review contributes to the final score alongside the four field missions."
+        },
+        {
+          "subsystem": "Science",
+          "score": 70,
+          "maxScore": 100,
+          "note": "Investigate a site, collect samples and interpret the findings."
+        },
+        {
+          "subsystem": "Extreme Retrieval and Delivery",
+          "score": 18.75,
+          "maxScore": 100,
+          "note": "Carry a payload across difficult terrain."
+        },
+        {
+          "subsystem": "Equipment Servicing",
+          "score": 23,
+          "maxScore": 100,
+          "note": "Operate equipment with the rover’s arm."
+        },
+        {
+          "subsystem": "Autonomous Navigation",
+          "score": 34,
+          "maxScore": 100,
+          "note": "Find targets without driving instructions from an operator."
+        }
+      ],
+      "complianceSpecs": [],
+      "deliverableHighlights": [],
+      "dossierSections": [
+        {
+          "code": "01",
+          "title": "The first integrated rover",
+          "summary": "Watch how driving, arm control and soil analysis fit together. Choosing where to stop determines whether the arm can reach a sample without moving the rover again.",
+          "metrics": "First URC season · 2022"
+        }
+      ],
+      "orbitalGateIndex": 6
+    }
+  ]
+}

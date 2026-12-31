@@ -12,6 +12,7 @@ export function PartnerMarks() {
 
   return (
     <section
+      id="partner-marks"
       className={`${styles.section} ${styles.partners}`}
       aria-label="Institutional backing"
     >

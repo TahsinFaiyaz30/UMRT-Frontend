@@ -62,7 +62,7 @@ function EvidenceCell({ stat, active }: { stat: StatItem; active: boolean }) {
       <p className={styles.statLabel} aria-hidden="true">{stat.label}</p>
       <div className={styles.statVerification} aria-hidden="true">
         <span>LOGGED</span>
-        <span>VERIFIED RECORD</span>
+        <span>TEAM ARCHIVE</span>
       </div>
     </article>
   );
@@ -148,8 +148,7 @@ export default function AchievementsStats() {
             </h2>
           </div>
           <p className={styles.statsDescription}>
-            The archive is more than a list of moments. It measures years of
-            iteration, collective effort, and systems proven beyond the lab.
+            Five seasons in Utah and two podiums in Türkiye. The figures below draw on the team’s roster, results and event archive.
           </p>
         </header>
 

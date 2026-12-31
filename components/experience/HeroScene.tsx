@@ -1,18 +1,20 @@
 'use client';
 
-import { forwardRef, use, useEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, use, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Environment, Lightformer, useTexture } from '@react-three/drei';
+import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import type { Quality } from '@/lib/performance';
 import { particleCountFor } from '@/lib/performance';
 import { ModelRig, type ModelRigHandle } from './ModelRig';
-import { DismantleRig } from './DismantleRig';
+import { partitionSurface } from '@/lib/terrainPatches';
+import {prepareTerrain} from '@/lib/prepareTerrain';
+import type {GridBuffers} from '@/lib/terrainBuffers';
+import { useExpedition } from '../expedition/Expedition';
 import { SoilInteraction } from './SoilInteraction';
 import { CelestialBackdrop } from './CelestialBackdrop';
 import {
-  ambientDaylightFactor,
   solarDaylightFactorFromPosition,
   solarLightingFromSettings,
   useSolarCalibrationSettings,
@@ -20,6 +22,40 @@ import {
   type SolarLightingValues,
 } from '@/lib/solarCalibration';
 import { disposeTexture } from '@/lib/threeDisposal';
+import { MarsArrival } from '@/components/navigation/MarsArrival';
+import { useRouteFlight } from '@/components/navigation/RouteFlightContext';
+import { LandingAtmosphere } from '@/components/navigation/flight/landingAtmosphere';
+import { MARS_RENDER_EXPOSURE, TERRAIN_LOW_COLOR, TERRAIN_HIGH_COLOR, SUSPENDED_DUST_REFLECTANCE } from '@/lib/marsSurfacePalette';
+
+// An equirectangular sky and soil reflection for metal and glass. The
+// solar disc is handled by the shadow-casting sun. No studio lights.
+function skyReflection(spectrum: string) {
+  const width = 128, height = 64;
+  const pixels = new Uint8Array(width * height * 4);
+  const sun = new THREE.Color(spectrum);
+  const dust = SUSPENDED_DUST_REFLECTANCE;
+  const sky = sun.clone().lerp(dust, 0.27);
+  const soil = sun.clone().multiply(dust).multiplyScalar(0.46);
+  const skyBand = new THREE.Color();
+  for (let y = 0; y < height; y++) {
+    const up = Math.sin(Math.PI * ((y + 0.5) / height - 0.5));
+    const path = Math.exp(-Math.abs(up) * 4);
+    skyBand.copy(soil).lerp(sky, THREE.MathUtils.smoothstep(up,-0.05,0.12));
+    skyBand.multiplyScalar(up > 0 ? 0.55 + path * 0.32 : 0.78 + path * 0.22);
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      pixels[i] = Math.round(skyBand.r * 255);
+      pixels[i+1] = Math.round(skyBand.g * 255);
+      pixels[i+2] = Math.round(skyBand.b * 255);
+      pixels[i+3] = 255;
+    }
+  }
+  const map = new THREE.DataTexture(pixels,width,height);
+  map.mapping = THREE.EquirectangularReflectionMapping;
+  map.colorSpace = THREE.LinearSRGBColorSpace;
+  map.needsUpdate = true;
+  return map;
+}
 
 const GROUND_TEXTURES: string[] = [
   '/textures/mars-ground/albedo.jpg',
@@ -42,19 +78,17 @@ const TERRAIN_SHADOW_SEGMENTS: Record<Quality, number> = {
   high: 128,
 };
 
-const AUTO_SUN_SHADOW_UPDATE_INTERVAL_MS = 500;
-const MANUAL_SUN_SHADOW_SETTLE_MS = 120;
-
+type TerrainData={heights:Float32Array;buffers:GridBuffers};
 type TerrainHeightResource = {
   consumers: number;
-  promise: Promise<Float32Array>;
+  promise: Promise<TerrainData>;
   retirementTimer: number | null;
 };
 
 const terrainHeightResources = new Map<Quality, TerrainHeightResource>();
 const serverTerrainHeightResource: TerrainHeightResource = {
   consumers: 0,
-  promise: new Promise<Float32Array>(() => {}),
+  promise: new Promise<TerrainData>(() => {}),
   retirementTimer: null,
 };
 
@@ -82,7 +116,7 @@ function getTerrainHeightResource(quality: Quality) {
   const resource: TerrainHeightResource = {
     consumers: 0,
     retirementTimer: null,
-    promise: Promise.resolve(new Float32Array()),
+    promise: serverTerrainHeightResource.promise,
   };
   resource.promise = fetch(`/terrain/mars-heights-${quality}.f32`, { cache: 'force-cache' })
     .then(async (response) => {
@@ -94,10 +128,14 @@ function getTerrainHeightResource(quality: Quality) {
         throw new Error(`Invalid ${quality} terrain height data (${buffer.byteLength} bytes)`);
       }
       const heights = new Float32Array(buffer);
+      const buffers=await prepareTerrain({heights,segments,size:112,
+        low:new THREE.Color(TERRAIN_LOW_COLOR).toArray(),
+        high:new THREE.Color(TERRAIN_HIGH_COLOR).toArray()
+      });
       // A render abandoned while suspended has no effect cleanup. Bound that
       // edge case so a route change during cold load cannot retain this array.
       retireTerrainHeightResource(quality, resource, 10_000);
-      return heights;
+      return {heights,buffers};
     })
     .catch((error) => {
       if (terrainHeightResources.get(quality) === resource) {
@@ -128,8 +166,6 @@ function useTerrainHeights(quality: Quality) {
   return heights;
 }
 
-const AUTO_SUN_UPDATE_INTERVAL_MS = 100;
-const TEARDOWN_REUSE_WINDOW_MS = 900;
 const GROUND_NORMAL_SCALE = new THREE.Vector2(1.08, 1.08);
 
 export const HeroScene = forwardRef<
@@ -141,181 +177,112 @@ export const HeroScene = forwardRef<
     dismantleActive?: boolean;
   }
 >(function HeroScene(
-  { quality, dismantleProgressRef, dismantleTimelineRef, dismantleActive },
+  { quality, dismantleProgressRef, dismantleActive },
   ref,
 ) {
   // Begin the height-data request alongside the already-preloaded rover GLB.
   // CinematicGround consumes the same resource below once its textures resolve.
   getTerrainHeightResource(quality);
   const { gl, scene } = useThree();
+  const { landing } = useRouteFlight();
   const groundRef = useRef<THREE.Mesh>(null);
-  const ambientLightRef = useRef<THREE.AmbientLight>(null);
-  const hemisphereLightRef = useRef<THREE.HemisphereLight>(null);
   const solarSettings = useSolarCalibrationSettings();
   const solar = useMemo(() => solarLightingFromSettings(solarSettings), [solarSettings]);
   const liveSunPositionRef = useRef<[number, number, number]>([...solar.position]);
   const liveSunDaylightRef = useRef(1);
+  const sunlightRef = useRef(solarSettings.intensity);
   const liveSunRevisionRef = useRef(0);
-  const appliedLightingRevisionRef = useRef(-1);
-  const lastAutomaticSunUpdateRef = useRef(Number.NEGATIVE_INFINITY);
   const autoSunScratchRef = useRef({
     azimuth: solarSettings.azimuth,
     elevation: solarSettings.elevation,
     localSolarTimeHours: 0,
   });
-  const [environmentSettings, setEnvironmentSettings] = useState(solarSettings);
-  const [dismantleMounted, setDismantleMounted] = useState(Boolean(dismantleActive));
-  const environmentSolar = useMemo(
-    () => solarLightingFromSettings(environmentSettings),
-    [environmentSettings],
-  );
-  const environmentEnergy = environmentSolar.intensity / 3.25;
-
-  useEffect(() => {
-    if (solarSettings.autoSunCycle) return;
-    const livePosition = liveSunPositionRef.current;
-    livePosition[0] = solar.position[0];
-    livePosition[1] = solar.position[1];
-    livePosition[2] = solar.position[2];
-    liveSunDaylightRef.current = 1;
-    liveSunRevisionRef.current += 1;
-  }, [solar.position, solarSettings.autoSunCycle]);
-
-  useEffect(() => {
-    if (solarSettings.autoSunCycle) {
-      lastAutomaticSunUpdateRef.current = Number.NEGATIVE_INFINITY;
-    }
-  }, [solarSettings.autoSunCycle]);
+  const [spectrum, setSpectrum] = useState(solar.color);
+  const { game, picker } = useExpedition();
 
   useEffect(() => () => {
     scene.environmentIntensity = 1;
-  }, [scene]);
+    gl.toneMappingExposure = MARS_RENDER_EXPOSURE;
+  }, [scene, gl]);
 
   useEffect(() => {
-    // Swapping between the assembled and teardown rigs changes the set of
+    // Moving the teardown slider changes the set of
     // shadow casters even when their animation progress is exactly zero.
     gl.shadowMap.needsUpdate = true;
   }, [dismantleActive, gl]);
 
+  // Publish one lighting snapshot before the atmosphere, rover, headlights
+  // and camera read it. The presentation clock is continuous, including when
+  // the frame governor changes cadence. Manual settings stay authoritative.
   useFrame(() => {
     const livePosition = liveSunPositionRef.current;
-    const now = performance.now();
-    if (
-      solarSettings.autoSunCycle
-      && now - lastAutomaticSunUpdateRef.current >= AUTO_SUN_UPDATE_INTERVAL_MS
-    ) {
-      lastAutomaticSunUpdateRef.current = now;
-      writeAutomaticMarsSunPosition(
-        now,
-        livePosition,
-        autoSunScratchRef.current,
-      );
-      liveSunDaylightRef.current = solarDaylightFactorFromPosition(livePosition);
-      liveSunRevisionRef.current += 1;
+    if (solarSettings.autoSunCycle) {
+      writeAutomaticMarsSunPosition(performance.now(), livePosition, autoSunScratchRef.current);
+    } else {
+      livePosition[0] = solar.position[0];
+      livePosition[1] = solar.position[1];
+      livePosition[2] = solar.position[2];
     }
+    const daylight = solarSettings.autoSunCycle ? solarDaylightFactorFromPosition(livePosition) : 1;
+    liveSunDaylightRef.current = daylight;
+    liveSunRevisionRef.current++;
+    sunlightRef.current = daylight * solarSettings.intensity;
+    // Camera sensitivity follows sunset only. Never compensate for the
+    // visitor lowering their own intensity in the solar panel.
+    gl.toneMappingExposure = MARS_RENDER_EXPOSURE * (1 + 1.45 * (1 - daylight) ** 3);
+    // Keep the calibrated intensity live during the automatic orbit too.
+    // Scattered skylight survives twilight, then falls to a faint night level.
+    scene.environmentIntensity = solarSettings.intensity * (0.105 + 0.895 * Math.sqrt(daylight));
+    if (!landing && scene.fog) {
+      scene.fog.color.set(solar.color).multiply(SUSPENDED_DUST_REFLECTANCE)
+        .multiplyScalar(0.009 + 0.47 * sunlightRef.current);
+    }
+  }, -3);
 
-    // Direct light and shader consumers share one versioned, allocation-free
-    // position. They only upload new solar values when this revision changes.
-    if (appliedLightingRevisionRef.current === liveSunRevisionRef.current) return;
-    appliedLightingRevisionRef.current = liveSunRevisionRef.current;
-    const daylight = liveSunDaylightRef.current;
-    // The direct sun is allowed to reach zero at night; everything ambient
-    // holds a floor so the machine stays readable through the dark half of
-    // the sol instead of the whole hero going black.
-    const ambient = ambientDaylightFactor(daylight);
-    if (ambientLightRef.current) {
-      ambientLightRef.current.intensity = solar.intensity * 0.07 * ambient;
-    }
-    if (hemisphereLightRef.current) {
-      hemisphereLightRef.current.intensity = solar.intensity * 0.2 * ambient;
-    }
-    scene.environmentIntensity = 0.45 + daylight * 0.55;
-  });
-
-  // Rebuilding a cube-map environment for every pointer sample from the solar
-  // joystick creates a rapid stream of half-float render targets and shader
-  // recompiles. Direct lights and visible atmospheric uniforms still update
-  // immediately; only the reflection capture waits until the control settles.
+  // Only spectral changes need a new reflection map. Intensity and sun
+  // motion are uniform changes and never allocate a render target.
   useEffect(() => {
-    const timeout = window.setTimeout(() => setEnvironmentSettings(solarSettings), 180);
+    const timeout = window.setTimeout(() => setSpectrum(solar.color), 160);
     return () => window.clearTimeout(timeout);
-  }, [solarSettings]);
+  }, [solar.color]);
 
-  // Keep the assembled rover alive while the temporary teardown is visible so
-  // crossing the timeline boundary does not repeatedly clone and compile the
-  // whole GLTF. The teardown itself gets a short reuse window, then unmounts
-  // and releases its resources when the user has genuinely left that phase.
   useEffect(() => {
-    if (dismantleActive) {
-      setDismantleMounted(true);
-      return undefined;
-    }
-    if (!dismantleMounted) return undefined;
-    const timeout = window.setTimeout(
-      () => setDismantleMounted(false),
-      TEARDOWN_REUSE_WINDOW_MS,
-    );
-    return () => window.clearTimeout(timeout);
-  }, [dismantleActive, dismantleMounted]);
+    const map = skyReflection(spectrum);
+    const saved = scene.environment;
+    scene.environment = map;
+    return () => {
+      if (scene.environment === map) scene.environment = saved;
+      map.dispose();
+    };
+  }, [scene, spectrum]);
 
-  const environmentKey = [
-    environmentSettings.temperature,
-    environmentEnergy.toFixed(2),
-    environmentSettings.azimuth,
-    environmentSettings.elevation,
-  ].join('-');
   return (
     <>
       <color attach="background" args={['#050201']} />
       <fog attach="fog" args={['#160604', 18, 58]} />
 
-      <Environment key={environmentKey} resolution={256} frames={1} background={false}>
-        <Lightformer
-          form="ring"
-          color={environmentSolar.color}
-          intensity={4.2 * environmentEnergy}
-          scale={12}
-          position={environmentSolar.position.map((value) => value * 0.46) as [number, number, number]}
-          target={[0, 0, 0]}
-        />
-        <Lightformer
-          form="rect"
-          color={environmentSolar.color}
-          intensity={1.35 * environmentEnergy}
-          scale={[8, 4, 1]}
-          position={environmentSolar.position.map((value, index) => index === 1
-            ? Math.max(4, value * 0.2)
-            : -value * 0.22) as [number, number, number]}
-          target={[0, 0.8, 0]}
-        />
-        <Lightformer
-          form="rect"
-          color="#602012"
-          intensity={1.2 * Math.sqrt(environmentEnergy)}
-          scale={[10, 5, 1]}
-          position={[-8, 3, 10]}
-          target={[0, 0.5, 0]}
-        />
-      </Environment>
-
-      <ambientLight ref={ambientLightRef} intensity={solar.intensity * 0.07} color={solar.color} />
-      <hemisphereLight ref={hemisphereLightRef} args={[solar.color, '#120503', solar.intensity * 0.2]} />
       <CalibratedSun
         solar={solar}
         quality={quality}
-        automatic={solarSettings.autoSunCycle}
         sunPositionRef={liveSunPositionRef}
         sunDaylightRef={liveSunDaylightRef}
-        sunRevisionRef={liveSunRevisionRef}
       />
-      <CelestialBackdrop
+      <group visible={!landing}><CelestialBackdrop
         quality={quality}
         sunDirectionRef={liveSunPositionRef}
         sunRevisionRef={liveSunRevisionRef}
         sunColor={solar.color}
-      />
+      /></group>
 
-      <DustStorm
+      {landing ? <LandingAtmosphere
+        quality={quality}
+        sunDirectionRef={liveSunPositionRef}
+        sunDaylightRef={liveSunDaylightRef}
+        sunColor={solar.color}
+        sunGlow={solar.glow}
+        sunStrength={solar.intensity / 3.25}
+        dustReflectance={SUSPENDED_DUST_REFLECTANCE}
+      /> : <DustStorm
         quality={quality}
         sunDirectionRef={liveSunPositionRef}
         sunDaylightRef={liveSunDaylightRef}
@@ -323,8 +290,9 @@ export const HeroScene = forwardRef<
         sunColor={solar.color}
         sunGlow={solar.glow}
         sunStrength={solar.intensity / 3.25}
-      />
+      />}
       <CinematicGround quality={quality} groundRef={groundRef} />
+      <MarsArrival groundRef={groundRef} />
       <SoilInteraction
         groundRef={groundRef}
         quality={quality}
@@ -334,7 +302,7 @@ export const HeroScene = forwardRef<
         sunColor={solar.color}
         sunStrength={solar.intensity / 3.25}
       />
-      <SignalRings />
+      <group visible={!landing&&!game&&!picker}><SignalRings /></group>
       <DustField
         count={particleCountFor(quality)}
         sunDirectionRef={liveSunPositionRef}
@@ -345,14 +313,9 @@ export const HeroScene = forwardRef<
         sunStrength={solar.intensity / 3.25}
       />
 
-      <group visible={!dismantleActive}>
-        <ModelRig ref={ref} running={false} />
+      <group visible={!landing}>
+        <ModelRig ref={ref} groundRef={groundRef} progress={dismantleProgressRef} sunlight={sunlightRef} />
       </group>
-      {dismantleMounted && dismantleProgressRef && (
-        <group visible={Boolean(dismantleActive)}>
-          <DismantleRig progressRef={dismantleProgressRef} timelineRef={dismantleTimelineRef} />
-        </group>
-      )}
     </>
   );
 });
@@ -366,19 +329,6 @@ const SURFACE_BUMPS: Array<[number, number, number, number]> = [
   [-6, 21, 3.3, 1.24],
   [3.5, 15, 1.8, 0.46],
 ];
-
-const TERRAIN_LOW_COLOR = '#571a0f';
-const TERRAIN_HIGH_COLOR = '#a9472c';
-// Shared compacted-regolith average. Both the terrain vertex palette and
-// suspended dust derive from these same local iron-oxide endpoints.
-const TERRAIN_REGOLITH_AVERAGE = new THREE.Color(TERRAIN_LOW_COLOR)
-  .lerp(new THREE.Color(TERRAIN_HIGH_COLOR), 0.52);
-// Loose airborne fines scatter through pore space and present far more surface
-// area than compacted ground. Keep the terrain hue, but lift it toward the
-// brighter ferric fraction so solar-lit dust remains visible without becoming
-// an emissive orange overlay.
-const SUSPENDED_DUST_REFLECTANCE = TERRAIN_REGOLITH_AVERAGE.clone()
-  .lerp(new THREE.Color('#c97852'), 0.58);
 
 function hash2(x: number, y: number) {
   const value = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
@@ -461,6 +411,25 @@ const DUST_VERTEX_SHADER = `
   }
 `;
 
+// A filtered single-channel lattice retains all four animated noise octaves
+// and both independent drifts. Computing 112 trigonometric hashes for every
+// sky pixel costs considerably more than this 256 KiB repeating volume.
+function buildDensityLattice() {
+  const side = 64;
+  const field = new Uint8Array(side ** 3);
+  for (let i = 0; i < field.length; i++) {
+    const x = i % side, y = (i >> 6) % side, z = i >> 12;
+    const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453123;
+    field[i] = Math.round(255 * (n - Math.floor(n)));
+  }
+  const texture = new THREE.Data3DTexture(field, side, side, side);
+  texture.format = THREE.RedFormat;
+  texture.wrapS = texture.wrapT = texture.wrapR = THREE.RepeatWrapping;
+  texture.minFilter = texture.magFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 function dustFragmentShaderFor(quality: Quality) {
   // The atmosphere is silhouette-critical behind the rover's mast and sensor
   // head. Medium/high tiers therefore retain the four-octave structure that
@@ -478,19 +447,11 @@ function dustFragmentShaderFor(quality: Quality) {
   uniform float uSunStrength;
   varying vec3 vDirection;
 
-  float hash3(vec3 p) {
-    return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453123);
-  }
-
+  uniform highp sampler3D uDensity;
   float noise3(vec3 p) {
-    vec3 i = floor(p);
     vec3 f = fract(p);
     vec3 u = f * f * (3.0 - 2.0 * f);
-    float x00 = mix(hash3(i), hash3(i + vec3(1.0, 0.0, 0.0)), u.x);
-    float x10 = mix(hash3(i + vec3(0.0, 1.0, 0.0)), hash3(i + vec3(1.0, 1.0, 0.0)), u.x);
-    float x01 = mix(hash3(i + vec3(0.0, 0.0, 1.0)), hash3(i + vec3(1.0, 0.0, 1.0)), u.x);
-    float x11 = mix(hash3(i + vec3(0.0, 1.0, 1.0)), hash3(i + vec3(1.0, 1.0, 1.0)), u.x);
-    return mix(mix(x00, x10, u.y), mix(x01, x11, u.y), u.z);
+    return texture(uDensity, (floor(p) + u + 0.5) / 64.0).r;
   }
 
   float fbm3(vec3 p) {
@@ -608,6 +569,9 @@ function dustFragmentShaderFor(quality: Quality) {
       0.0,
       2.2
     );
+    // A grazing sightline crosses more suspended fines than a zenith ray.
+    float column = exp(-max(0.,height)*5.1)*(1.-smoothstep(.29,.51,height));
+    opticalDepth += column*(.6+.31*broad)*bottomFade;
     float transmittance = exp(-opticalDepth);
     float alpha = 1.0 - transmittance;
 
@@ -634,7 +598,11 @@ function dustFragmentShaderFor(quality: Quality) {
     color += fineDustReflectance * uSunColor
       * forwardLobe * phase * uSunGlow * illumination * 0.34;
 
-    gl_FragColor = vec4(color, clamp(alpha, 0.0, 0.88));
+    // Shorter wavelengths stay in a narrow forward lobe at sunset.
+    float dusk = 1.-smoothstep(.015,.18,normalize(uSunDirection).y);
+    float aureole = pow(max(cosTheta,0.),95.)*dusk;
+    color = mix(color,vec3(.24,.34,.46)*illumination,aureole*.74);
+    gl_FragColor = vec4(color, clamp(alpha, 0.0, 0.94));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -675,16 +643,19 @@ function DustStorm({
 }) {
   const materialRef = useRef<THREE.ShaderMaterial>(null);
   const appliedSunRevisionRef = useRef(-1);
+  const density = useMemo(buildDensityLattice, []);
+  useEffect(() => () => density.dispose(), [density]);
   const fragmentShader = useMemo(() => dustFragmentShaderFor(quality), [quality]);
   const uniforms = useMemo(() => ({
     uTime: { value: 0 },
+    uDensity: { value: density },
     uOpacity: { value: quality === 'high' ? 0.74 : quality === 'medium' ? 0.66 : 0.56 },
     uSunDirection: { value: new THREE.Vector3(0, 1, 0) },
     uSunColor: { value: new THREE.Color('#ffb078') },
     uRegolithReflectance: { value: SUSPENDED_DUST_REFLECTANCE.clone() },
     uSunGlow: { value: 1 },
     uSunStrength: { value: 1 },
-  }), [quality]);
+  }), [density, quality]);
 
   useEffect(() => {
     updateDustSolarUniforms(
@@ -733,6 +704,27 @@ function DustStorm({
   );
 }
 
+// One tiled detail lookup from the existing normal map adds grain at
+// wheel scale without a second 4K texture or another draw pass.
+function soilDetail(shader:Parameters<THREE.MeshStandardMaterial['onBeforeCompile']>[0]){
+  // The photographic albedo already contains iron oxides. Use the vertex
+  // colors to vary mineral content without applying the same tint twice.
+  shader.vertexShader = shader.vertexShader.replace('#include <color_vertex>',
+    '#include <color_vertex>\n vColor.rgb = mix(vec3(1.),vColor.rgb,.67);');
+  shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
+    #include <map_fragment>
+    vec2 fineUV=mat2(.8,.6,-.6,.8)*vNormalMapUv*3.27;
+    vec2 dx=dFdx(fineUV), dy=dFdy(fineUV);
+    float nearSoil=1.-smoothstep(2.2,9.,vViewPosition.z);
+    vec2 pebbles=vec2(0.);
+    if(nearSoil>0.) pebbles=textureGrad(normalMap,fineUV,dx,dy).rg*2.-1.;
+    diffuseColor.rgb*=clamp(1.+nearSoil*dot(pebbles,vec2(.73,.49)),.58,1.56);
+  `).replace('#include <normal_fragment_maps>',`
+    #include <normal_fragment_maps>
+    normal=normalize(normal+tbn*vec3(pebbles*.44*nearSoil,0.));
+  `);
+}
+
 function CinematicGround({
   quality,
   groundRef,
@@ -740,13 +732,19 @@ function CinematicGround({
   quality: Quality;
   groundRef: RefObject<THREE.Mesh | null>;
 }) {
-  const { gl } = useThree();
+  const gl = useThree(state => state.gl);
   const [albedo, normal] = useTexture(GROUND_TEXTURES);
-  const baseHeights = useTerrainHeights(quality);
+  const {heights:baseHeights,buffers}=useTerrainHeights(quality);
 
-  useEffect(() => {
-    const anisotropy = Math.min(12, gl.capabilities.getMaxAnisotropy());
+  // Configure maps before drei's passive upload, avoiding a second full
+  // mip chain when repeat wrapping or the color space changes.
+  useLayoutEffect(() => {
+    const anisotropy = Math.min(quality === 'low' ? 2 : 6, gl.capabilities.getMaxAnisotropy());
     [albedo, normal].forEach((texture) => {
+      const colorSpace = texture === albedo ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      if (texture.wrapS === THREE.RepeatWrapping && texture.wrapT === THREE.RepeatWrapping &&
+          texture.anisotropy === anisotropy && texture.colorSpace === colorSpace) return;
+      texture.colorSpace = colorSpace;
       texture.wrapS = THREE.RepeatWrapping;
       texture.wrapT = THREE.RepeatWrapping;
       texture.anisotropy = anisotropy;
@@ -757,9 +755,7 @@ function CinematicGround({
     albedo.rotation = 0.17;
     normal.repeat.set(34, 34);
     normal.rotation = -0.29;
-    albedo.colorSpace = THREE.SRGBColorSpace;
-    normal.colorSpace = THREE.NoColorSpace;
-  }, [albedo, gl, normal]);
+  }, [albedo, gl, normal, quality]);
 
   const surfaceGeometry = useMemo(() => {
     // The rendered ground and the interactive ground must be the same mesh.
@@ -772,38 +768,42 @@ function CinematicGround({
     // Scale tessellation with the 112 m overscan so the deformation grid
     // retains approximately the original 86 m surface's spatial resolution.
     const segments = TERRAIN_SEGMENTS[quality];
-    const plane = new THREE.PlaneGeometry(size, size, segments, segments);
-    const position = plane.attributes.position;
-    const colors = new Float32Array(position.count * 3);
-    const deformations = new Float32Array(position.count);
-    const low = new THREE.Color(TERRAIN_LOW_COLOR);
-    const high = new THREE.Color(TERRAIN_HIGH_COLOR);
-    const shade = new THREE.Color();
-
-    for (let index = 0; index < position.count; index += 1) {
-      const x = position.getX(index);
-      const y = position.getY(index);
-      const distance = Math.sqrt(x * x + y * y);
-      const height = baseHeights[index];
-      position.setZ(index, height);
-
-      const microVariation = (Math.sin(x * 2.9) + Math.cos(y * 3.3)) * 0.035;
-      const colorMix = THREE.MathUtils.clamp(0.2 + height * 0.58 + distance / 82 + microVariation, 0, 1);
-      shade.lerpColors(low, high, colorMix);
-      colors[index * 3] = shade.r;
-      colors[index * 3 + 1] = shade.g;
-      colors[index * 3 + 2] = shade.b;
-    }
-
-    plane.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    plane.userData.surfaceMeta = { size, segments, baseHeights, deformations };
-    plane.computeVertexNormals();
+    const plane=new THREE.BufferGeometry();
+    const {positions,normals,colors,uv,indices}=buffers;
+    plane.setAttribute('position',new THREE.BufferAttribute(positions,3));
+    plane.setAttribute('normal',new THREE.BufferAttribute(normals,3));
+    plane.setAttribute('uv',new THREE.BufferAttribute(uv,2,true));
+    plane.setAttribute('color',new THREE.BufferAttribute(colors,3,true));
+    plane.setIndex(new THREE.BufferAttribute(indices,1));
+    const deformations=new Float32Array(baseHeights.length);
+    plane.userData.surfaceMeta={size,segments,baseHeights,deformations};
     (plane.getAttribute('position') as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
     (plane.getAttribute('normal') as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
     plane.computeBoundingBox();
     plane.computeBoundingSphere();
     return plane;
-  }, [baseHeights, quality]);
+  }, [baseHeights,buffers,quality]);
+
+  useLayoutEffect(() => {
+    const surface = groundRef.current;
+    if (!surface) return;
+    const tiles = partitionSurface(surfaceGeometry, TERRAIN_SEGMENTS[quality]).map(geometry => {
+      const mesh = new THREE.Mesh(geometry, surface.material);
+      mesh.name = 'soil-patch';
+      mesh.receiveShadow = true;
+      // Shade the soil after opaque hardware has populated depth.
+      mesh.renderOrder = 1;
+      mesh.raycast = () => {};
+      surface.add(mesh);
+      return mesh;
+    });
+    return () => {
+      for (const tile of tiles) {
+        tile.removeFromParent();
+        tile.geometry.dispose();
+      }
+    };
+  }, [groundRef, quality, surfaceGeometry]);
 
   const shadowGeometry = useMemo(() => {
     const size = 112;
@@ -839,25 +839,33 @@ function CinematicGround({
 
     plane.computeBoundingBox();
     plane.computeBoundingSphere();
+    // Shadow-only draw. A no-color material alone still submitted this
+    // entire triangle grid to the main depth/raster pass.
+    plane.setDrawRange(0, 0);
     return plane;
   }, [baseHeights, quality]);
 
   useEffect(() => () => {
-    const meta = surfaceGeometry.userData.surfaceMeta as Record<string, unknown> | undefined;
-    if (meta) {
-      Object.keys(meta).forEach((key) => delete meta[key]);
-      delete surfaceGeometry.userData.surfaceMeta;
-    }
+    // Strict Mode reuses the memoized plane after a simulated unmount.
+    // Release GPU storage; the height metadata dies with the geometry.
     surfaceGeometry.dispose();
   }, [surfaceGeometry]);
 
   useEffect(() => () => shadowGeometry.dispose(), [shadowGeometry]);
 
-  useEffect(() => () => {
-    const disposed = new Set<THREE.Texture>();
-    disposeTexture(albedo, disposed);
-    disposeTexture(normal, disposed);
-    useTexture.clear(GROUND_TEXTURES);
+  // StrictMode replays setup on the same pair. Clearing drei's cache during
+  // that replay caused a second decode and left the rocks using the old maps.
+  const retirement = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    window.clearTimeout(retirement.current);
+    return () => {
+      retirement.current = window.setTimeout(() => {
+        const disposed = new Set<THREE.Texture>();
+        disposeTexture(albedo, disposed);
+        disposeTexture(normal, disposed);
+        useTexture.clear(GROUND_TEXTURES);
+      }, 0);
+    };
   }, [albedo, normal]);
 
   return (
@@ -872,6 +880,7 @@ function CinematicGround({
         frustumCulled={false}
       >
         <meshStandardMaterial
+          onBeforeCompile={soilDetail}
           map={albedo}
           normalMap={normal}
           normalScale={GROUND_NORMAL_SCALE}
@@ -884,10 +893,11 @@ function CinematicGround({
       <mesh
         name="mars-ground-shadow-caster"
         geometry={shadowGeometry}
+        onBeforeShadow={() => shadowGeometry.setDrawRange(0, Infinity)}
+        onAfterShadow={() => shadowGeometry.setDrawRange(0, 0)}
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, -0.079, 0]}
         castShadow
-        frustumCulled={false}
       >
         {/* Invisible in the colour pass; Three still uses its compact depth
             geometry in the directional-light shadow pass. */}
@@ -900,27 +910,21 @@ function CinematicGround({
 function CalibratedSun({
   solar,
   quality,
-  automatic,
   sunPositionRef,
   sunDaylightRef,
-  sunRevisionRef,
 }: {
   solar: SolarLightingValues;
   quality: Quality;
-  automatic: boolean;
   sunPositionRef: RefObject<readonly [number, number, number]>;
   sunDaylightRef: RefObject<number>;
-  sunRevisionRef: RefObject<number>;
 }) {
   const lightRef = useRef<THREE.DirectionalLight>(null);
   const sunGroupRef = useRef<THREE.Group>(null);
   const glowRef = useRef<THREE.Sprite>(null);
   const glowMaterialRef = useRef<THREE.SpriteMaterial>(null);
   const coreMaterialRef = useRef<THREE.SpriteMaterial>(null);
-  const appliedSunRevisionRef = useRef(-1);
-  const pendingShadowRevisionRef = useRef(-1);
-  const lastShadowUpdateRef = useRef(Number.NEGATIVE_INFINITY);
-  const lastSunRevisionTimeRef = useRef(Number.NEGATIVE_INFINITY);
+  const mapDirection = useMemo(() => new THREE.Vector3(), []);
+  const resolution = quality === 'low' ? 1024 : 1536;
   const glowTexture = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
@@ -943,62 +947,58 @@ function CalibratedSun({
 
   useEffect(() => () => glowTexture.dispose(), [glowTexture]);
 
-  useEffect(() => {
-    appliedSunRevisionRef.current = -1;
-  }, [solar]);
-
+  // Run after all world transforms, before SurfaceDraw. Reuse a map only
+  // for stationary casters while the solar ray has moved less than a fraction
+  // of a shadow texel across the rover. Camera motion alone does not dirty it.
   useFrame((state) => {
-    const now = performance.now();
-    if (appliedSunRevisionRef.current !== sunRevisionRef.current) {
-      appliedSunRevisionRef.current = sunRevisionRef.current;
-      pendingShadowRevisionRef.current = sunRevisionRef.current;
-      lastSunRevisionTimeRef.current = now;
-      const sunPosition = sunPositionRef.current;
-      const daylight = sunDaylightRef.current;
-      lightRef.current?.position.set(...sunPosition);
-      sunGroupRef.current?.position.set(...sunPosition);
-      if (lightRef.current) lightRef.current.intensity = solar.intensity * daylight;
-      if (glowMaterialRef.current) {
-        glowMaterialRef.current.opacity = Math.min(1, solar.glow * 0.92 * visualStrength) * daylight;
+    const light = lightRef.current;
+    if (!light) return;
+    const daylight = sunDaylightRef.current;
+    const power = solar.intensity * daylight;
+    light.position.set(...sunPositionRef.current);
+    light.intensity = power;
+    const shadow = light.shadow;
+    const maps = state.gl.shadowMap;
+    if (power > 0) {
+      const limit = (28 / resolution) * 0.22 * light.position.length() / 5;
+      if (maps.needsUpdate || !shadow.autoUpdate || !shadow.map ||
+          mapDirection.distanceToSquared(light.position) >= limit * limit) {
+        mapDirection.copy(light.position);
+        maps.needsUpdate = true;
       }
-      if (coreMaterialRef.current) {
-        coreMaterialRef.current.opacity = Math.min(
-          1,
-          (0.72 + solar.glow * 0.14) * visualStrength,
-        ) * daylight;
-      }
+      shadow.autoUpdate = true;
+    } else {
+      // A headlight refresh must never also render a midnight solar pass.
+      shadow.autoUpdate = false;
+      shadow.needsUpdate = false;
     }
-    if (pendingShadowRevisionRef.current >= 0) {
-      const shadowReady = automatic
-        ? now - lastShadowUpdateRef.current >= AUTO_SUN_SHADOW_UPDATE_INTERVAL_MS
-        : now - lastSunRevisionTimeRef.current >= MANUAL_SUN_SHADOW_SETTLE_MS;
-      if (shadowReady) {
-        pendingShadowRevisionRef.current = -1;
-        lastShadowUpdateRef.current = now;
-        state.gl.shadowMap.needsUpdate = true;
-      }
+    // The sun is at optical infinity. Its apparent direction is independent of
+    // translations of the chase camera and of the rover's suspension.
+    sunGroupRef.current?.position.copy(state.camera.position).add(light.position);
+    if (glowMaterialRef.current) {
+      glowMaterialRef.current.opacity = Math.min(1, solar.glow * 0.92 * visualStrength) * daylight;
+    }
+    if (coreMaterialRef.current) {
+      coreMaterialRef.current.opacity = Math.min(1, (0.72 + solar.glow * 0.14) * visualStrength) * daylight;
     }
     if (!glowRef.current) return;
     const pulse = 1 + Math.sin(state.clock.elapsedTime * 0.38) * 0.018;
-    const outerScale = 3.2 + solar.glow * 3;
+    const outerScale = 2.7 + solar.glow * 2;
     glowRef.current.scale.set(outerScale * pulse, outerScale * pulse, 1);
-  });
+  }, 0.5);
 
-  const outerScale = 3.2 + solar.glow * 3;
+  const outerScale = 2.7 + solar.glow * 2;
   const coreScale = 1 + solar.glow * 0.35;
   const visualStrength = Math.sqrt(THREE.MathUtils.clamp(solar.intensity / 3.25, 0, 2.5));
-  const sunPosition: [number, number, number] = [...solar.position];
 
   return (
     <>
       <directionalLight
         ref={lightRef}
-        position={sunPosition}
-        intensity={solar.intensity}
         color={solar.color}
         castShadow
-        shadow-mapSize-width={quality === 'low' ? 1024 : 2048}
-        shadow-mapSize-height={quality === 'low' ? 1024 : 2048}
+        shadow-mapSize-width={resolution}
+        shadow-mapSize-height={resolution}
         shadow-camera-left={-14}
         shadow-camera-right={14}
         shadow-camera-top={14}
@@ -1008,14 +1008,13 @@ function CalibratedSun({
         shadow-bias={-0.00018}
         shadow-normalBias={0.006}
       />
-      <group ref={sunGroupRef} position={sunPosition}>
+      <group ref={sunGroupRef}>
       <sprite ref={glowRef} scale={[outerScale, outerScale, 1]} renderOrder={-8}>
         <spriteMaterial
           ref={glowMaterialRef}
           map={glowTexture}
           color={solar.color}
           transparent
-          opacity={Math.min(1, solar.glow * 0.92 * visualStrength)}
           depthWrite={false}
           depthTest
           blending={THREE.AdditiveBlending}
@@ -1029,7 +1028,6 @@ function CalibratedSun({
           map={glowTexture}
           color={solar.color}
           transparent
-          opacity={Math.min(1, (0.72 + solar.glow * 0.14) * visualStrength)}
           depthWrite={false}
           depthTest
           blending={THREE.AdditiveBlending}

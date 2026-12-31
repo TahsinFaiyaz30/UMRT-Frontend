@@ -676,86 +676,6 @@
 }
 
 /* -------------------------------------------------------------------- */
-/* Crew                                                                 */
-/* -------------------------------------------------------------------- */
-
-.crewGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(184px, 1fr));
-  gap: clamp(12px, 1.5vw, 20px);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.crewCard {
-  transition: border-color 240ms ease, transform 380ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.crewCard:hover {
-  border-color: rgba(216, 255, 79, 0.45);
-  transform: translateY(-4px);
-}
-
-.crewPortrait {
-  border-bottom: 1px solid rgba(242, 239, 232, 0.1);
-}
-
-.crewMeta {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px 14px 16px;
-}
-
-.crewMeta strong {
-  font-family: var(--font-display), sans-serif;
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  text-transform: uppercase;
-}
-
-.crewRole {
-  align-self: flex-start;
-  padding: 3px 8px;
-  background: var(--solar, #ff5a1f);
-  color: #0a0402;
-  font-family: var(--font-body), monospace;
-  font-size: 8px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-.crewUnit {
-  color: rgba(242, 239, 232, 0.42);
-  font-family: var(--font-body), monospace;
-  font-size: 8.5px;
-  font-style: normal;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.crewFoot {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 32px 0 0;
-  padding-top: 18px;
-  border-top: 1px solid rgba(242, 239, 232, 0.1);
-  color: rgba(242, 239, 232, 0.44);
-  font-family: var(--font-body), monospace;
-  font-size: 9px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-
-.crewFoot span {
-  color: var(--solar, #ff5a1f);
-}
-
-/* -------------------------------------------------------------------- */
 /* Partners                                                             */
 /* -------------------------------------------------------------------- */
 
@@ -890,10 +810,6 @@
 }
 
 @media (max-width: 620px) {
-  .crewGrid {
-    grid-template-columns: repeat(auto-fill, minmax(142px, 1fr));
-  }
-
   .filmPlay {
     gap: 10px;
     padding: 11px 16px;
@@ -907,7 +823,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .crewCard,
   .filmPlay,
   .eventHead,
   .eventHead > i,
@@ -917,4 +832,26 @@
     transition-duration: 1ms;
     animation: none;
   }
+}
+
+.header > *, .eventBody > *, .filmFoot > *, .partnerShell > *, .partnerRow > * { min-width: 0; }
+.heading { line-height: .96; text-wrap: balance; }
+.lede, .eventCopy p { font-size: clamp(13px, 1vw, 16px); color: #f2efe8cf; }
+.kicker, .specs dt, .specs dd, .partnersKicker { font-size: clamp(9px, .75vw, 12px); }
+.specs dt, .partnersKicker { color: #f2efe8a8; }
+.railControls button { width: 44px; height: 44px; }
+@media (max-width: 620px) {
+  .section { padding-block: clamp(58px, 9svh, 92px); }
+  .inner { width: 89%; }
+  .heading { font-size: clamp(31px, 9.7vw, 54px); }
+  .header { gap: 22px; margin-bottom: 28px; }
+  .kicker { gap: 8px; letter-spacing: .1em; margin-bottom: 15px; }
+  .frame { flex-basis: min(91%, 360px); }
+  .eventThumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .eventName { font-size: 22px; }
+  .partnerShell { padding: 16px; }
+  .partnersKicker { white-space: normal; }
+  .partnerRow strong { font-size: 14px; }
+  .partnerRow em { letter-spacing: .08em; font-size: 9px; }
+  .railControls { gap: 9px; margin-top: 16px; }
 }
